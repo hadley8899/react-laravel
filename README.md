@@ -1,185 +1,87 @@
-# React + Laravel Starter Template
+# React + Laravel starter
 
-This repository provides a batteries‑included full‑stack scaffold with **Laravel 12** for the backend and **React 18 (TypeScript + Vite)** for the frontend.
+The shell our apps start from: a Laravel API with a React front end, and the accounts, security and API work already done.
 
----
+**Starting a new project? Follow [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md).** It says what to keep, what to clear out
+and how to check nothing broke.
 
-## Features
+## What is in it
 
-* 🚀 Laravel API‑only backend with Sanctum / Fortify auth
-* ⚛️ React SPA served by Vite
-* 🐳 Docker Compose for reproducible, containerised dev
-* 📧 Email campaign engine with per‑recipient merge, RabbitMQ queue, Mailgun delivery
-* 🔑 Mailhog pre‑wired for local email inspection
+- **Accounts:** sign-up, email confirmation, password reset, invitations, and several businesses in one app
+- **Security:** optional two-factor with recovery codes, sign-out everywhere on a password change, and roles and permissions
+- **Public API:** keys with limited abilities, on its own address, with documentation that tests keep correct
+- **AI assistants:** Claude and ChatGPT can connect, read-only, as the person who approved them
+- **Screens:** dashboard, customers, users, settings, profile, API keys, first-time set-up, light and dark themes
 
----
+It also still holds features from earlier projects: vehicles, appointments, invoices, email campaigns, media, tags and
+imports. The guide shows how to clear them out.
 
-## Getting Started
+Built with Laravel 13, PHP 8.4, MySQL 8.4, React 19, TypeScript, Material UI 9 and Vite 8.
 
-### 1 — Spin up the backend stack
+## Run it
 
-```bash
-# At repository root
-docker compose up -d            # app, db, rabbitmq, mailhog, worker, scheduler, …
-```
-
-* **app** – PHP‑FPM + CLI
-* **worker** – long‑running queue consumer (`queue:work`)
-* **scheduler** – Laravel’s scheduler loop (`schedule:work`)
-* **rabbitmq** – AMQP broker & management UI ([http://localhost:15672](http://localhost:15672))
-* **mailhog** – SMTP sink & web UI ([http://localhost:8025](http://localhost:8025))
-
-### 2 — Start the React dev server
+You need Docker, and Node 22 or later.
 
 ```bash
-cd react-frontend
-npm install
-npm run dev       # Vite will print the local URL, e.g. http://localhost:5173
+docker compose up -d
 ```
 
----
-
-## Email Campaign System
-
-### High‑level flow
-
-```mermaid
-sequenceDiagram
-    participant UI as Web UI
-    participant API as Laravel API
-    participant RMQ as RabbitMQ (direct xchg)
-    participant WK as worker (queue:work)
-    participant MG as Mailgun
-
-    UI->>API: POST /campaigns (schedule optional)
-    API->>DB: insert campaigns, contacts snapshot
-    API-->>UI: 201 Created
-    alt scheduled_at in future
-        DB->>DB: status = "scheduled"
-        Note right of scheduler: Every minute
-        scheduler->>API: campaign:dispatch-due
-        API->>RMQ: SendCampaignJob
-    else immediate
-        API->>RMQ: SendCampaignJob
-    end
-    WK->>RMQ: consume mail queue
-    WK->>MG: send personalised email
-    MG-->>WK: 2xx / error
-    WK->>DB: update contact row (Sent / Failed)
-    WK->>DB: flip campaign to Sent / Failed
-```
-
-### Containers
-
-| Container     | Purpose                                                                        | Default command                                               |
-| ------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| **worker**    | Consumes the `mail` queue and executes `SendCampaignJob`                       | `php artisan queue:work rabbitmq --queue=mail --tries=3`      |
-| **scheduler** | Runs Laravel’s scheduler loop, waking once per minute to enqueue due campaigns | `php artisan schedule:work --verbose --ansi --no-interaction` |
-
-### Environment variables
-
-Add these to `.env` (already present in `docker-compose.yml`):
-
-```env
-QUEUE_CONNECTION=rabbitmq
-RABBITMQ_HOST=rabbitmq
-RABBITMQ_QUEUE=mail
-MAILGUN_SECRET=key-xxxxxxxxxxxxxxxxxxxxx
-MAILGUN_DOMAIN=news.customer.com
-```
-
-### Queue connection (`config/queue.php`)
-
-Make sure the RabbitMQ connection uses a **direct** exchange (no plugins required):
-
-```php
-'connections' => [
-    'rabbitmq' => [
-        'driver'       => 'rabbitmq',
-        'queue'        => env('RABBITMQ_QUEUE', 'mail'),
-        'exchange'     => env('RABBITMQ_EXCHANGE', 'laravel'),
-        'exchange_type'=> 'direct',
-        // …hosts array…
-    ],
-],
-```
-
-### Scheduler registration (Laravel 11/12 style)
-
-Edit `bootstrap/app.php`:
-
-```php
-use Illuminate\Console\Scheduling\Schedule;
-use App\Console\Commands\DispatchDueCampaigns;
-
-return Application::configure(basePath: dirname(__DIR__))
-    // …other builder calls…
-    ->withCommands([
-        DispatchDueCampaigns::class,
-    ])
-    ->withSchedule(function (Schedule $schedule) {
-        $schedule->command('campaign:dispatch-due --chunk=200')->everyMinute();
-    })
-    ->create();
-```
-
-### Turning the scheduler on/off
-
-* **Stop / start container**
-
-  ```bash
-  docker compose stop scheduler   # pause
-  docker compose start scheduler  # resume
-  ```
-* **Scale to zero**
-
-  ```bash
-  docker compose up -d --scale scheduler=0   # remove
-  docker compose up -d --scale scheduler=1   # add back
-  ```
-* **Env flag** – wrap in `when()`:
-
-  ```php
-  ->when(env('ENABLE_SCHEDULER', true), function ($app) {
-      $app->withSchedule(fn (Schedule $s) =>
-          $s->command('campaign:dispatch-due --chunk=200')->everyMinute());
-  })
-  ```
-
-  Then toggle `ENABLE_SCHEDULER=false` in `.env`.
-
-### Manual commands
-
-| Purpose                        | Command                                        |
-| ------------------------------ | ---------------------------------------------- |
-| Run scheduled tasks now        | `php artisan schedule:run`                     |
-| Wake due campaigns immediately | `php artisan campaign:dispatch-due`            |
-| Start a local queue worker     | `php artisan queue:work rabbitmq --queue=mail` |
-
----
-
-## Mailhog
-
-Mailhog captures all outbound mail in **dev**.
-
-* Web UI: [http://localhost:8025](http://localhost:8025)
-* SMTP: `mailhog:1025`
-
----
-
-## RabbitMQ
-
-* Web console: [http://localhost:15672](http://localhost:15672) (guest / guest)
-* The **mail** queue appears as soon as a `SendCampaignJob` is published.
-
----
-
-## Using ngrok for mailgun webhooks
-
-To test Mailgun webhooks, you can use [ngrok](https://ngrok.com/) to expose your local server to the internet:
+The first start takes a few minutes. It installs the PHP packages, makes `backend/.env` with its own keys, and creates the
+database. Add made-up data once, to a new, empty database:
 
 ```bash
-ngrok http http://localhost:8080
+docker compose exec app php artisan db:seed
 ```
 
-Happy hacking! 🎉
+Then start the front end:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+| | Address |
+|---|---|
+| App | http://localhost:5173 |
+| API | http://localhost:8080 |
+| Public API and its documentation | http://developers.localhost:8080 |
+| Emails it sends | http://localhost:8025 |
+
+Sign in with the password `password` as any of these:
+
+| Email | Role |
+|---|---|
+| `test@example.com` | Super Admin |
+| `test-admin@example.com` | Admin |
+| `test-manager@example.com` | Manager |
+| `test-user@example.com` | User |
+| `other-admin@example.com` | Admin of a second business, to check nothing leaks between them |
+
+To run two projects at once, put `COMPOSE_PROJECT_NAME`, `WEB_PORT`, `DB_HOST_PORT` and `MAIL_UI_PORT` in a `.env` file
+next to `docker-compose.yml`, and use the same ports in `backend/.env` and `frontend/.env.development`.
+
+## Check it
+
+```bash
+docker compose exec -u www-data app php artisan test
+```
+
+```bash
+cd frontend && npm run build && npm run lint
+```
+
+After changing code the queue or scheduler runs, restart them, as they load it once:
+
+```bash
+docker compose restart worker scheduler
+```
+
+## Connect an AI assistant
+
+```bash
+claude mcp add --transport http starter http://localhost:8080/mcp
+```
+
+Run `/mcp` in Claude Code, sign in and choose Allow. Connected assistants are listed under Profile, where they can be
+disconnected.
+
+Rules for working on the code are in [AGENTS.md](AGENTS.md).

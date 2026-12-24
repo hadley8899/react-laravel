@@ -9,14 +9,12 @@ use RuntimeException;
 class VehicleService
 {
     /**
-     * @param array $validated
-     * @return array
      * @throws Exception
      */
-    protected static function modifyTheValidatedData(array $validated): array
+    protected static function modifyTheValidatedData(array $validated, int $companyId): array
     {
         // From the validated data, We should have a customer_id, This is a UUID, So we need to get the raw id
-        $customer = Customer::query()->where('uuid', $validated['customer_id'])->first();
+        $customer = Customer::query()->where('company_id', $companyId)->where('uuid', $validated['customer_id'])->first();
 
         if ($customer === null) {
             throw new RuntimeException('Customer not found');

@@ -7,6 +7,7 @@ use App\Http\Requests\User\UpdateUserPreferencesRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\Auth\UserSessionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -17,14 +18,10 @@ class UserController extends Controller
     public function user(): UserResource
     {
         $user = auth()->user();
+
         return new UserResource($user);
     }
 
-    /**
-     * @param UpdateUserRequest $request
-     * @param User $user
-     * @return UserResource
-     */
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         $validated = $request->validated();
@@ -47,9 +44,6 @@ class UserController extends Controller
     /**
      * Change the user's password.
      *
-     * @param ChangePasswordRequest $request
-     * @param User $user
-     * @return JsonResponse
      * @throws ValidationException
      */
     public function changePassword(ChangePasswordRequest $request, User $user): JsonResponse
@@ -57,7 +51,7 @@ class UserController extends Controller
         $validated = $request->validated();
 
         // Verify the current password
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => ['The current password is incorrect.'],
             ]);
@@ -66,18 +60,16 @@ class UserController extends Controller
         // Update the password
         $user->password = Hash::make($validated['password']);
         $user->save();
+        // The authenticated instance holds the current token; the route-bound one does not.
+        app(UserSessionService::class)->endOthers($request->user());
 
         return response()->json(['message' => 'Password changed successfully']);
     }
 
-    /**
-     * @param UpdateUserPreferencesRequest $req
-     * @param User $user
-     * @return UserResource
-     */
     public function updatePreferences(UpdateUserPreferencesRequest $req, User $user): UserResource
     {
         $user->update($req->validated());
+
         return new UserResource($user->fresh());
     }
 }

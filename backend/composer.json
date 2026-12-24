@@ -1,28 +1,30 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "rh-development/react-laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "React and Laravel starter: accounts, two-factor sign-in, API keys, a public API and an AI connector.",
     "keywords": [
         "laravel",
         "framework"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.4",
         "ext-pdo": "*",
         "barryvdh/laravel-dompdf": "^3.1",
         "html2text/html2text": "^4.3",
-        "intervention/image": "^3.11",
-        "laravel/fortify": "^1.25",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1",
+        "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^3.1",
         "mailgun/mailgun-php": "^4.3",
-        "spatie/laravel-permission": "^6.16",
+        "spatie/laravel-permission": "^8.0",
         "tijsverkoyen/css-to-inline-styles": "^v2.3.0",
-        "vladimir-yuldashev/laravel-queue-rabbitmq": "^14.2"
+        "laravel/passport": "^13.7",
+        "laravel/mcp": "^1.4",
+        "bacon/bacon-qr-code": "^3.0",
+        "pragmarx/google2fa": "^9.0",
+        "ext-gd": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -31,7 +33,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.3"
+        "phpunit/phpunit": "^13.0"
     },
     "autoload": {
         "psr-4": {
@@ -60,10 +62,6 @@
             "@php artisan key:generate --ansi",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
-        ],
-        "dev": [
-            "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite"
         ]
     },
     "extra": {

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\VehicleMake;
-use App\Models\VehicleModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +15,7 @@ class VehicleMakeModelController extends Controller
     {
         $query = VehicleMake::query();
 
-        if (!empty($request->search)) {
+        if (! empty($request->search)) {
             $search = $request->search;
             $query->where('name', 'LIKE', "%{$search}%");
         }
@@ -24,7 +23,7 @@ class VehicleMakeModelController extends Controller
         $makes = $query->orderBy('name')->get();
 
         return response()->json([
-            'data' => $makes
+            'data' => $makes,
         ]);
     }
 
@@ -35,7 +34,7 @@ class VehicleMakeModelController extends Controller
     {
         $query = $make->models();
 
-        if (!empty($request->search)) {
+        if (! empty($request->search)) {
             $search = $request->search;
             $query->where('name', 'LIKE', "%$search%");
         }
@@ -43,7 +42,7 @@ class VehicleMakeModelController extends Controller
         $models = $query->orderBy('name')->get();
 
         return response()->json([
-            'data' => $models
+            'data' => $models,
         ]);
     }
 }

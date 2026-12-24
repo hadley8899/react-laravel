@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 class CompanyVariableSeeder extends Seeder
 {
     private int $companyId;
+
     public function __construct(int $companyId)
     {
         // If a company ID is provided, you can store it for later use

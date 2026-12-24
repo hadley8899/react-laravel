@@ -11,12 +11,13 @@ use Symfony\Component\Console\Command\Command as CommandAlias;
 class DispatchDueCampaigns extends Command
 {
     protected $signature = 'campaign:dispatch-due {--chunk=200}';
+
     protected $description = 'Enqueue SendCampaignJob for campaigns whose scheduled_at is due';
 
     public function handle(): int
     {
         $now = now('UTC');
-        $chunk = (int)$this->option('chunk');
+        $chunk = (int) $this->option('chunk');
         $sent = 0;
 
         echo "Dispatching due campaigns...\n";
@@ -33,6 +34,7 @@ class DispatchDueCampaigns extends Command
             });
 
         $this->info("Dispatched $sent due campaign(s).");
+
         return CommandAlias::SUCCESS;
     }
 }

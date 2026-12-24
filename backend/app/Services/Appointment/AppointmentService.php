@@ -2,7 +2,4 @@
 
 namespace App\Services\Appointment;
 
-class AppointmentService
-{
-
-}
+class AppointmentService {}

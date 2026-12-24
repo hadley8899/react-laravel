@@ -24,6 +24,7 @@ class UpdateDirectoryRequest extends FormRequest
     public function rules(): array
     {
         $uuid = $this->route('uuid');
+
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             'parent_uuid' => [

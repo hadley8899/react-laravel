@@ -33,7 +33,7 @@ class UpdateInvoiceRequest extends FormRequest
                 'max:50',
                 Rule::exists('customers', 'uuid')->where(function ($query) {
                     return $query->where('company_id', Auth::user()->company->id);
-                })
+                }),
             ],
             'issue_date' => ['sometimes', 'date'],
             'due_date' => ['sometimes', 'date', 'after_or_equal:issue_date'],

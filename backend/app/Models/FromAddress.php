@@ -21,12 +21,11 @@ class FromAddress extends Model
     /* convenience */
     public function getEmailAttribute(): string
     {
-        return $this->local_part . '@' . $this->sendingDomain->domain;
+        return $this->local_part.'@'.$this->sendingDomain->domain;
     }
 
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
-
 }

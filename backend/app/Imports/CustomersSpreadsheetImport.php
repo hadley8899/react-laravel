@@ -7,6 +7,7 @@ use App\Models\CustomerImport;
 use App\Models\CustomerImportFailure;
 use App\Models\Tag;
 use App\Services\Customer\CustomerService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\OnEachRow;
@@ -14,14 +15,24 @@ use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Row;
 
-class CustomersSpreadsheetImport implements OnEachRow, WithHeadingRow, WithChunkReading
+class CustomersSpreadsheetImport implements OnEachRow, WithChunkReading, WithHeadingRow
 {
+    /** The only customer details a file may fill in. Anything else, such as company_id, is ignored. */
+    public const array COLUMNS = ['first_name', 'last_name', 'email', 'phone', 'address', 'status', 'total_spent'];
+
+    /** @var array<string, string> */
+    private readonly array $mapping;
+
+    /** @var array<int, string> */
+    private readonly array $bulkTagIds;
+
+    private readonly int $companyId;
+
     public function __construct(private readonly CustomerImport $import)
     {
         $meta = $import->meta ?? [];
         $this->mapping = $meta['mapping'] ?? [];
         $this->bulkTagIds = $meta['bulk_tag_ids'] ?? [];
-        $this->readTagsCol = $meta['read_tags_column'] ?? false;
         $this->companyId = $import->company_id;
     }
 
@@ -38,21 +49,23 @@ class CustomersSpreadsheetImport implements OnEachRow, WithHeadingRow, WithChunk
                 $rowTags = [];
 
                 foreach ($this->mapping as $sheetCol => $mappedTo) {
-                    if (!array_key_exists($sheetCol, $data)) continue;
+                    if (! array_key_exists($sheetCol, $data)) {
+                        continue;
+                    }
                     $value = $data[$sheetCol];
 
                     if (str_starts_with($mappedTo, 'custom:')) {
                         $customKv[Str::after($mappedTo, 'custom:')] = $value;
                     } elseif ($mappedTo === 'tags') {
-                        $rowTags = array_filter(array_map('trim', explode(',', $value)));
-                    } elseif ($mappedTo !== 'IGNORE') {
+                        $rowTags = array_filter(array_map('trim', explode(',', (string) $value)));
+                    } elseif (in_array($mappedTo, self::COLUMNS, true)) {
                         $payload[$mappedTo] = $value;
                     }
                 }
 
                 /* Upsert customer (email as natural key) */
                 $customer = null;
-                if (!empty($payload['email'])) {
+                if (! empty($payload['email'])) {
                     $customer = Customer::where('company_id', $this->companyId)
                         ->where('email', $payload['email'])
                         ->first();
@@ -65,19 +78,11 @@ class CustomersSpreadsheetImport implements OnEachRow, WithHeadingRow, WithChunk
                 CustomerService::syncCustomVariables($customer, $customKv);
 
                 /* Tags */
-                $allTags = array_unique(array_merge($rowTags, $this->bulkTagIds));
-                if ($allTags) {
-                    $tagIds = collect($allTags)->map(function ($idOrName) {
-                        if (is_numeric($idOrName)) return $idOrName;
-
-                        return Tag::firstOrCreate(
-                            ['company_id' => $this->companyId, 'name' => $idOrName],
-                            ['uuid' => (string)Str::uuid()]
-                        )->id;
-                    })->all();
-
-                    $customer->tags()->syncWithoutDetaching($tagIds);
+                $tagIds = Tag::query()->where('company_id', $this->companyId)->whereIn('uuid', $this->bulkTagIds)->pluck('id')->all();
+                foreach (array_unique($rowTags) as $name) {
+                    $tagIds[] = Tag::query()->firstOrCreate(['company_id' => $this->companyId, 'name' => $name])->id;
                 }
+                $customer->tags()->syncWithoutDetaching($tagIds);
             });
 
             $this->import->increment('imported_rows');
@@ -88,7 +93,8 @@ class CustomersSpreadsheetImport implements OnEachRow, WithHeadingRow, WithChunk
                 'customer_import_id' => $this->import->id,
                 'row_number' => $rowIdx,
                 'row_data' => $data,
-                'error' => $e->getMessage(),
+                // A database error would show our tables to the person importing.
+                'error' => $e instanceof QueryException ? 'This row could not be saved. Check it has a first name, a last name and a valid status.' : $e->getMessage(),
             ]);
         }
     }

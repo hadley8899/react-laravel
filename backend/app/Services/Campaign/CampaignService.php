@@ -2,7 +2,4 @@
 
 namespace App\Services\Campaign;
 
-class CampaignService
-{
-
-}
+class CampaignService {}

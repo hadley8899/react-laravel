@@ -10,7 +10,7 @@ use Spatie\Permission\PermissionRegistrar;
 class PermissionSeeder extends Seeder
 {
     /**
-     * Seed the permissions and roles.
+     * Seed the permissions and roles. Safe to run again after adding one: roles go back to what is listed here.
      */
     public function run(): void
     {
@@ -60,8 +60,20 @@ class PermissionSeeder extends Seeder
             'delete_media',
             'manage_media',   // shorthand “all-access” if you want to gate the whole feature
 
+            // Email
+            'view_email_templates',
+            'create_email_templates',
+            'update_email_templates',
+            'delete_email_templates',
+            'view_campaigns',
+            'send_campaigns',
+            'delete_campaigns',
+
             // Reports
             'view_reports',
+
+            // Keys for the public API
+            'create_api_tokens',
 
             // Super Admin only
             'update_company_plan_settings', // can update plan, status, trial dates
@@ -70,22 +82,23 @@ class PermissionSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
+            Permission::findOrCreate($permission);
         }
 
         // Create the super admin role and assign all permissions
-        $role = Role::create(['name' => 'Super Admin']);
-        $role->givePermissionTo(Permission::all());
+        $role = Role::findOrCreate('Super Admin');
+        $role->syncPermissions(Permission::all());
 
         // Create roles and assign permissions
-        $role = Role::create(['name' => 'Admin']);
-        $role->givePermissionTo(array_diff($permissions, [
+        $role = Role::findOrCreate('Admin');
+        $role->syncPermissions(array_diff($permissions, [
             'update_company_plan_settings', // Exclude plan settings for Admin
             'switch_companies', // Exclude switching companies for Admin
+            'view_admin',
         ]));
 
-        $role = Role::create(['name' => 'Manager']);
-        $role->givePermissionTo([
+        $role = Role::findOrCreate('Manager');
+        $role->syncPermissions([
             'view_users',
             'view_settings',
             'update_appointment_settings',
@@ -118,10 +131,17 @@ class PermissionSeeder extends Seeder
             'create_media',
             'update_media',
             'delete_media',
+
+            // Email
+            'view_email_templates',
+            'create_email_templates',
+            'update_email_templates',
+            'view_campaigns',
+            'send_campaigns',
         ]);
 
-        $role = Role::create(['name' => 'User']);
-        $role->givePermissionTo([
+        $role = Role::findOrCreate('User');
+        $role->syncPermissions([
             'view_settings',
             'view_reports',
 

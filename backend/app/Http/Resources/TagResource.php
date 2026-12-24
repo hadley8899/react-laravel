@@ -10,8 +10,8 @@ class TagResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'uuid'  => $this->uuid,
-            'name'  => $this->name,
+            'uuid' => $this->uuid,
+            'name' => $this->name,
             'color' => $this->color,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

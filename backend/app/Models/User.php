@@ -26,7 +26,15 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUuid, Notifiable, HasApiTokens, HasRoles;
+    use HasApiTokens, HasFactory, HasRoles, HasUuid, Notifiable;
+
+    public const string ROLE_SUPER_ADMIN = 'Super Admin';
+
+    public const string ROLE_ADMIN = 'Admin';
+
+    public const string ROLE_MANAGER = 'Manager';
+
+    public const string ROLE_USER = 'User';
 
     protected $appends = ['avatar_url'];
 
@@ -56,6 +64,10 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'invitation_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_last_used_step',
         'id',
     ];
 
@@ -73,15 +85,17 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used_step' => 'integer',
+            'two_factor_recovery_codes' => 'array',
             'notify_new_booking' => 'boolean',
             'notify_job_complete' => 'boolean',
         ];
     }
 
-    /**
-     * @return string|null
-     */
     public function getAvatarUrlAttribute(): ?string
     {
         return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;

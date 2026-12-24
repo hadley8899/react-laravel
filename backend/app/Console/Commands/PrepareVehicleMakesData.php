@@ -28,25 +28,26 @@ class PrepareVehicleMakesData extends Command
     {
         $sourceFile = base_path('data/vehicles_data.csv');
         $targetDir = database_path('data');
-        $targetFile = $targetDir . '/vehicles_data.csv';
-        
+        $targetFile = $targetDir.'/vehicles_data.csv';
+
         // Check if source file exists
-        if (!File::exists($sourceFile)) {
+        if (! File::exists($sourceFile)) {
             $this->error("Source file not found: $sourceFile");
+
             return 1;
         }
-        
+
         // Create target directory if it doesn't exist
-        if (!File::exists($targetDir)) {
+        if (! File::exists($targetDir)) {
             File::makeDirectory($targetDir, 0755, true);
         }
-        
+
         // Copy the file
         File::copy($sourceFile, $targetFile, true);
-        
-        $this->info("Successfully copied vehicle data to database/data directory.");
+
+        $this->info('Successfully copied vehicle data to database/data directory.');
         $this->info("You can now run 'php artisan db:seed --class=VehicleMakeModelSeeder' to import the data.");
-        
+
         return 0;
     }
 }

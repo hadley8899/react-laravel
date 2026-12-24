@@ -18,10 +18,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Appointment extends Model
 {
     /** @use HasFactory<AppointmentFactory> */
-    use HasFactory, SoftDeletes, HasUuid;
+    use HasFactory, HasUuid, SoftDeletes;
 
-    protected $hidden   = ['id'];
-    protected $casts    = ['date_time' => 'datetime'];
+    protected $hidden = ['id'];
+
+    protected $casts = ['date_time' => 'datetime'];
+
     protected $fillable = [
         'uuid', 'company_id', 'customer_id', 'vehicle_id',
         'service_type', 'date_time', 'duration_minutes',
@@ -29,7 +31,18 @@ class Appointment extends Model
     ];
 
     /* ------------------------------------------------- relations */
-    public function company(): BelongsTo   { return $this->belongsTo(Company::class); }
-    public function customer(): BelongsTo  { return $this->belongsTo(Customer::class); }
-    public function vehicle(): BelongsTo   { return $this->belongsTo(Vehicle::class); }
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
 }

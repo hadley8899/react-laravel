@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\CustomerImportTemplateExport;
 use App\Http\Resources\CustomerImportResource;
+use App\Imports\CustomersSpreadsheetImport;
 use App\Jobs\CustomersImportJob;
 use App\Models\CustomerImport;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,7 @@ class CustomerImportController extends Controller
 
     public function index(Request $request)
     {
-        $perPage = (int)$request->get('per_page', 25);
+        $perPage = $this->perPage(25);
 
         $imports = CustomerImport::query()->where('company_id', Auth::user()->company->id)
             ->orderByDesc('created_at');
@@ -42,14 +43,14 @@ class CustomerImportController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => 'required|file|mimes:xlsx,xls,csv,ods,tsv,xml,html',
+            'file' => ['required', 'file', 'max:20480', 'extensions:xlsx,xls,csv,ods,tsv'],
         ]);
 
         $file = $request->file('file');
-        $uuid = (string)Str::uuid();
+        $uuid = (string) Str::uuid();
         $stored = $file->storeAs(
             'imports/customers',
-            "$uuid." . $file->getClientOriginalExtension()
+            "$uuid.".strtolower($file->getClientOriginalExtension())
         );
 
         $headings = (new HeadingRowImport)
@@ -79,8 +80,10 @@ class CustomerImportController extends Controller
         }
 
         $data = $request->validate([
-            'mapping' => 'required|array',
-            'bulk_tag_ids' => 'array',
+            'mapping' => ['required', 'array'],
+            'mapping.*' => ['string', 'regex:/^(IGNORE|tags|'.implode('|', CustomersSpreadsheetImport::COLUMNS).'|custom:[0-9a-f-]{36})$/'],
+            'bulk_tag_ids' => ['array'],
+            'bulk_tag_ids.*' => ['uuid'],
             'read_tags_column' => 'boolean',
         ]);
 
@@ -104,14 +107,15 @@ class CustomerImportController extends Controller
 
     public function downloadFailures(CustomerImport $import)
     {
-        $csv = implode(',', ['row_number', 'error']) . "\n";
-        foreach ($import->failures as $f) {
-            $csv .= $f->row_number . ',"' . addslashes($f->error) . "\"\n";
-        }
+        $this->authorize('view', $import);
 
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=import_failures_$import->uuid.csv",
-        ]);
+        return response()->streamDownload(function () use ($import): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['row_number', 'error'], escape: '');
+            foreach ($import->failures()->orderBy('row_number')->lazy() as $failure) {
+                fputcsv($out, [$failure->row_number, $failure->error], escape: '');
+            }
+            fclose($out);
+        }, "import_failures_$import->uuid.csv", ['Content-Type' => 'text/csv']);
     }
 }

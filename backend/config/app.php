@@ -52,6 +52,11 @@ return [
     |
     */
 
+    /*
+    | Where the React front end is served. Used for links in emails and for CORS.
+    */
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+
     'url' => env('APP_URL', 'http://localhost'),
 
     /*

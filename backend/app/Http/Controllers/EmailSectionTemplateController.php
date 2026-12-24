@@ -44,13 +44,14 @@ class EmailSectionTemplateController extends Controller
                 $variableKey = trim($matches[1]);
                 if (array_key_exists($variableKey, $variables)) {
                     return str_replace(
-                        "{{" . $variableKey . "}}",
+                        '{{'.$variableKey.'}}',
                         $variables[$variableKey],
                         $content
                     );
                 }
             }
         }
+
         return $content;
     }
 }

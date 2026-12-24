@@ -12,5 +12,5 @@ class EmailSectionTemplate extends Model
 
     protected $fillable = ['type', 'title', 'default_content'];
 
-    protected $casts  = ['default_content' => 'array'];
+    protected $casts = ['default_content' => 'array'];
 }

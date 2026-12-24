@@ -26,15 +26,15 @@ class InvoiceController extends Controller
     {
         $search = request()->input('search');
         $sortBy = request()->input('sort_by', 'created_at');
-        $sortDirection = request()->input('sort_direction', 'desc');
-        $perPage = request()->input('per_page', 10);
+        $sortDirection = request()->input('sort_direction') === 'asc' ? 'asc' : 'desc';
+        $perPage = $this->perPage(10);
 
         // Validate sort field to prevent SQL injection
         $allowedSortFields = [
-            'invoice_number', 'issue_date', 'due_date', 'total', 'status', 'created_at',
+            'invoice_number', 'issue_date', 'due_date', 'total', 'status', 'created_at', 'customer.name',
         ];
 
-        if (!in_array($sortBy, $allowedSortFields)) {
+        if (! in_array($sortBy, $allowedSortFields, true)) {
             $sortBy = 'created_at';
         }
 
@@ -83,7 +83,7 @@ class InvoiceController extends Controller
                 ->firstOrFail();
 
             $subtotal = collect($validated['items'])
-                ->sum(fn($i) => $i['quantity'] * $i['unit_price']);
+                ->sum(fn ($i) => $i['quantity'] * $i['unit_price']);
 
             $taxRate = $validated['tax_rate'] ?? 0;
             $taxAmount = round($subtotal * ($taxRate / 100), 2);
@@ -98,7 +98,7 @@ class InvoiceController extends Controller
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
                 'total' => $total,
-                'status' => $validated['status'] ?? 'draft',
+                'status' => $validated['status'] ?? Invoice::STATUS_DRAFT,
                 'notes' => $validated['notes'] ?? null,
                 'company_id' => Auth::user()->company->id,
             ]);
@@ -118,13 +118,13 @@ class InvoiceController extends Controller
             return new InvoiceResource($invoice);
         } catch (Exception $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'message' => 'Error creating invoice',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
-
 
     /**
      * Display the specified invoice.
@@ -224,13 +224,13 @@ class InvoiceController extends Controller
             ]);
         } catch (Exception $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'message' => 'Error updating invoice',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
-
 
     /**
      * Remove the specified invoice from storage.
@@ -256,9 +256,10 @@ class InvoiceController extends Controller
 
         } catch (Exception $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'message' => 'Error deleting invoice',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -273,7 +274,7 @@ class InvoiceController extends Controller
             ->where('company_id', Auth::user()->company->id)
             ->firstOrFail();
 
-        $pdf = PDF::loadView('pdf.invoice', [
+        $pdf = Pdf::loadView('pdf.invoice', [
             'invoice' => $invoice,
         ]);
 
@@ -288,7 +289,7 @@ class InvoiceController extends Controller
             ->firstOrFail();
 
         // basic guard
-        if (!$invoice->customer?->email) {
+        if (! $invoice->customer?->email) {
             return response()->json(['message' => 'Customer has no email address'], 422);
         }
 
@@ -297,5 +298,4 @@ class InvoiceController extends Controller
 
         return response()->json(['message' => 'Invoice emailed successfully']);
     }
-
 }

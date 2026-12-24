@@ -13,12 +13,13 @@ class MjmlCompiler
         $process->setInput($mjml);
         $process->run();
 
-        if (!$process->isSuccessful()) {
-            throw new RuntimeException('MJML compile failed: ' . $process->getErrorOutput());
+        if (! $process->isSuccessful()) {
+            throw new RuntimeException('MJML compile failed: '.$process->getErrorOutput());
         }
 
         $html = $process->getOutput();
         $text = strip_tags($html);            // quick plaintext; refine later
+
         return compact('html', 'text');
     }
 }

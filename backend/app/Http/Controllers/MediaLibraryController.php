@@ -16,26 +16,27 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
 
 class MediaLibraryController extends Controller
 {
-    public function __construct()
+    /** "manage_media" stands for all the others. */
+    private function allow(string $permission): void
     {
-        $this->authorizeResource(MediaAsset::class, 'asset');
+        abort_unless(Auth::user()->canAny([$permission, 'manage_media']), 403, 'This action is unauthorized.');
     }
 
     private function company()
     {
         /** @var User $user */
         $user = Auth::user();
+
         return $user->company;
     }
 
     public function listDirectories(): AnonymousResourceCollection
     {
+        $this->allow('view_media');
+
         $dirs = MediaDirectory::query()->where('company_id', $this->company()->id)
             ->with('children')
             ->get();
@@ -45,9 +46,11 @@ class MediaLibraryController extends Controller
 
     public function storeDirectory(StoreDirectoryRequest $storeDirectoryRequest): MediaDirectoryResource
     {
+        $this->allow('create_media');
+
         $validated = $storeDirectoryRequest->validated();
 
-        $parent = $validated['parent_uuid']
+        $parent = ($validated['parent_uuid'] ?? null)
             ? MediaDirectory::query()->where('uuid', $validated['parent_uuid'])
                 ->where('company_id', $this->company()->id)
                 ->firstOrFail()
@@ -63,21 +66,15 @@ class MediaLibraryController extends Controller
         return new MediaDirectoryResource($dir);
     }
 
-    public function updateDirectory(UpdateDirectoryRequest $req, string $uuid): Response
+    public function updateDirectory(UpdateDirectoryRequest $req, string $uuid): MediaDirectoryResource
     {
+        $this->allow('update_media');
+
         $dir = MediaDirectory::query()->where('uuid', $uuid)
             ->where('company_id', $this->company()->id)
             ->firstOrFail();
 
-        $data = $req->validate([
-            'name' => 'sometimes|string|max:255',
-            'parent_uuid' => [
-                'sometimes',
-                'nullable',
-                'uuid',
-                Rule::notIn([$uuid]),
-            ],
-        ]);
+        $data = $req->validated();
 
         if (isset($data['name'])) {
             $dir->name = $data['name'];
@@ -91,26 +88,35 @@ class MediaLibraryController extends Controller
                     ->firstOrFail()
                 : null;
 
+            for ($above = $newParent; $above !== null; $above = $above->parent) {
+                abort_if($above->is($dir), 422, 'A folder cannot be moved inside itself.');
+            }
+
             $dir->parent_id = $newParent?->id;
         }
 
         $dir->save();
 
-        return response($dir);
+        return new MediaDirectoryResource($dir);
     }
 
     public function destroyDirectory(string $uuid): Response
     {
+        $this->allow('delete_media');
+
         $dir = MediaDirectory::query()->where('uuid', $uuid)
             ->where('company_id', $this->company()->id)
             ->firstOrFail();
 
         $dir->delete();
+
         return response()->noContent();
     }
 
     public function listAssets(ListAssetsRequest $req): AnonymousResourceCollection
     {
+        $this->allow('view_media');
+
         $req->validated();
 
         $query = MediaAsset::query()->where('company_id', $this->company()->id)
@@ -131,7 +137,7 @@ class MediaLibraryController extends Controller
             });
         }
 
-        $perPage = $req->per_page ?? 40;
+        $perPage = $this->perPage(40);
 
         $results = $query->paginate($perPage);
 
@@ -140,9 +146,11 @@ class MediaLibraryController extends Controller
 
     public function uploadAsset(UploadAssetRequest $req): MediaAssetResource
     {
+        $this->allow('create_media');
+
         $data = $req->validated();
 
-        $dir = $data['directory_uuid']
+        $dir = ($data['directory_uuid'] ?? null)
             ? MediaDirectory::query()->where('uuid', $data['directory_uuid'])
                 ->where('company_id', $this->company()->id)
                 ->firstOrFail()
@@ -150,20 +158,18 @@ class MediaLibraryController extends Controller
 
         $file = $data['file'];
 
-        $uuid = (string)Str::uuid();
-        $ext = $file->getClientOriginalExtension();
+        $uuid = (string) Str::uuid();
+        $ext = $file->extension(); // From the contents, never the name: these files are public
+
         $path = "company-{$this->company()->uuid}/$uuid.$ext";
 
         [$width, $height] = [null, null];
         if (str_starts_with($file->getMimeType(), 'image/')) {
-            $manager = new ImageManager(new Driver());
-            $img = $manager->read($file->getPathname());
-            $width = $img->width();
-            $height = $img->height();
+            [$width, $height] = getimagesize($file->getPathname()) ?: [null, null];
         }
 
         // Store original file
-        $file->storeAs($path, '', ['disk' => 'media']);
+        $file->storeAs(dirname($path), basename($path), ['disk' => 'media']);
 
         $asset = MediaAsset::query()->create([
             'company_id' => $this->company()->id,
@@ -183,6 +189,8 @@ class MediaLibraryController extends Controller
 
     public function updateAsset(UpdateAssetRequest $req, string $uuid): MediaAssetResource
     {
+        $this->allow('update_media');
+
         $asset = MediaAsset::query()->where('uuid', $uuid)
             ->where('company_id', $this->company()->id)
             ->firstOrFail();
@@ -210,6 +218,8 @@ class MediaLibraryController extends Controller
 
     public function destroyAsset(string $uuid): Response
     {
+        $this->allow('delete_media');
+
         $asset = MediaAsset::query()
             ->where('uuid', $uuid)
             ->where('company_id', $this->company()->id)
@@ -222,6 +232,8 @@ class MediaLibraryController extends Controller
 
     public function restoreAsset(string $uuid): MediaAssetResource
     {
+        $this->allow('update_media');
+
         $asset = MediaAsset::onlyTrashed()
             ->where('uuid', $uuid)
             ->where('company_id', $this->company()->id)

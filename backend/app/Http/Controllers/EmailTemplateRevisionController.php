@@ -36,7 +36,7 @@ class EmailTemplateRevisionController extends Controller
                 'layout_json' => $template->layout_json,
                 'html_cached' => $template->html_cached,
                 'text_cached' => $template->text_cached,
-                'created_by'  => Auth::id(),
+                'created_by' => Auth::id(),
             ]);
 
             // restore old state

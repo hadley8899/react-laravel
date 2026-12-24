@@ -26,14 +26,31 @@ fi
 # Set proper permissions
 chown -R www-data:www-data /var/www/html/storage
 chown -R www-data:www-data /var/www/html/bootstrap/cache
-chmod -R 775 /var/www/html/storage
-chmod -R 775 /var/www/html/bootstrap/cache
+# Folders only: the keys in storage must stay private, or Passport refuses to use them.
+find /var/www/html/storage /var/www/html/bootstrap/cache -type d -exec chmod 775 {} +
 
 # Run initial setup if needed (checks if vendor directory exists)
 if [ ! -d "/var/www/html/vendor" ] && [ -f "/var/www/html/composer.json" ]; then
     echo "Vendor directory not found. Running composer install..."
     gosu www-data composer install
 fi
+
+# First start: a new copy of the project gets its own keys. None of them are committed.
+if [ ! -f "/var/www/html/.env" ]; then
+    echo "Creating .env..."
+    cp /var/www/html/.env.example /var/www/html/.env
+    chown www-data:www-data /var/www/html/.env
+fi
+if grep -q '^APP_KEY=$' /var/www/html/.env; then
+    php artisan key:generate --force
+fi
+if [ ! -f "/var/www/html/storage/oauth-private.key" ] && [ -z "$PASSPORT_PRIVATE_KEY" ]; then
+    echo "Creating the keys that sign AI assistant tokens..."
+    php artisan passport:keys
+    chown www-data:www-data /var/www/html/storage/oauth-*.key
+fi
+
+chmod 600 /var/www/html/storage/oauth-*.key 2>/dev/null || true
 
 # Create storage symbolic link if it doesn't exist
 if [ ! -L "/var/www/html/public/storage" ]; then

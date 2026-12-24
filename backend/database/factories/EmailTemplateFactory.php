@@ -2,7 +2,10 @@
 
 namespace Database\Factories;
 
-use App\Models\{Company, EmailTemplate, User, EmailSectionTemplate};
+use App\Models\Company;
+use App\Models\EmailSectionTemplate;
+use App\Models\EmailTemplate;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Random\RandomException;
 
@@ -16,14 +19,6 @@ class EmailTemplateFactory extends Factory
     public function definition(): array
     {
         $faker = $this->faker;
-
-        // pick an existing company (the seeder creates them first)
-        $company = Company::query()->inRandomOrder()->first()
-            ?? Company::factory()->create();
-
-        // pick / create a user inside that company
-        $creator = User::query()->where('company_id', $company->id)->inRandomOrder()->first()
-            ?? User::factory()->create(['company_id' => $company->id]);
 
         // Get all available section templates
         $sectionTemplates = EmailSectionTemplate::all()->keyBy('type');
@@ -198,7 +193,7 @@ class EmailTemplateFactory extends Factory
                             'image' => $faker->imageUrl(200, 200, 'technics'),
                             'title' => $faker->words(3, true),
                             'desc' => $faker->sentence(10),
-                            'price' => '$' . $faker->randomFloat(2, 10, 200),
+                            'price' => '£'.$faker->randomFloat(2, 10, 200),
                             'button' => [
                                 'text' => 'Buy Now',
                                 'url' => $faker->url,
@@ -216,13 +211,13 @@ class EmailTemplateFactory extends Factory
                                     'image' => $faker->imageUrl(200, 200, 'technics'),
                                     'title' => $faker->words(2, true),
                                     'desc' => $faker->sentence(8),
-                                    'price' => '$' . $faker->randomFloat(2, 10, 200),
+                                    'price' => '£'.$faker->randomFloat(2, 10, 200),
                                 ],
                                 [
                                     'image' => $faker->imageUrl(200, 200, 'technics'),
                                     'title' => $faker->words(2, true),
                                     'desc' => $faker->sentence(8),
-                                    'price' => '$' . $faker->randomFloat(2, 10, 200),
+                                    'price' => '£'.$faker->randomFloat(2, 10, 200),
                                 ],
                             ],
                         ],
@@ -233,17 +228,17 @@ class EmailTemplateFactory extends Factory
                         'content' => [
                             'iconSize' => '24',
                             'iconColor' => $faker->hexColor,
-                            'facebook' => 'https://facebook.com/' . $faker->userName,
-                            'instagram' => 'https://instagram.com/' . $faker->userName,
-                            'x' => 'https://x.com/' . $faker->userName,
-                            'linkedin' => 'https://linkedin.com/in/' . $faker->userName,
+                            'facebook' => 'https://facebook.com/'.$faker->userName,
+                            'instagram' => 'https://instagram.com/'.$faker->userName,
+                            'x' => 'https://x.com/'.$faker->userName,
+                            'linkedin' => 'https://linkedin.com/in/'.$faker->userName,
                         ],
                     ];
                 case 'video':
                     return [
                         'type' => 'video',
                         'content' => [
-                            'url' => 'https://www.youtube.com/watch?v=' . $faker->regexify('[A-Za-z0-9_-]{11}'),
+                            'url' => 'https://www.youtube.com/watch?v='.$faker->regexify('[A-Za-z0-9_-]{11}'),
                             'caption' => $faker->boolean ? $faker->sentence : '',
                         ],
                     ];
@@ -266,7 +261,7 @@ class EmailTemplateFactory extends Factory
                     return [
                         'type' => 'quote',
                         'content' => [
-                            'text' => '“' . $faker->sentence(10) . '”',
+                            'text' => '“'.$faker->sentence(10).'”',
                             'author' => $faker->name,
                             'backgroundColor' => $faker->hexColor,
                             'textColor' => '#333333',
@@ -297,6 +292,7 @@ class EmailTemplateFactory extends Factory
                             'content' => $sectionTemplates[$type]->default_content,
                         ];
                     }
+
                     return null;
             }
         };
@@ -304,9 +300,9 @@ class EmailTemplateFactory extends Factory
         // Pick a random layout: always header, 1-4 random sections, always footer
         $availableTypes = $sectionTemplates->keys()->all();
         $middleTypes = collect($availableTypes)
-            ->reject(fn($t) => in_array($t, ['header', 'footer']))
+            ->reject(fn ($t) => in_array($t, ['header', 'footer']))
             ->values()
-            ->all();
+            ->all() ?: ['text'];
 
         $layout = [
             $makeSection('header'),
@@ -323,14 +319,15 @@ class EmailTemplateFactory extends Factory
         $layout[] = $makeSection('footer');
 
         return [
-            'company_id' => $company->id,
-            'name' => ucwords($faker->words(3, true)) . ' Template',
+            'type' => 'builder',
+            'company_id' => Company::factory(),
+            'name' => ucwords($faker->words(3, true)).' Template',
             'subject' => $faker->sentence,
             'preview_text' => $faker->sentence(5),
             'layout_json' => $layout,
             'html_cached' => null,
             'text_cached' => null,
-            'created_by' => $creator->id,
+            'created_by' => fn (array $template) => User::factory()->create(['company_id' => $template['company_id']])->id,
             'created_at' => now(),
             'updated_at' => now(),
         ];

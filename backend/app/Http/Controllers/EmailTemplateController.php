@@ -2,31 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreEmailTemplateRequest;
+use App\Http\Requests\UpdateEmailTemplateRequest;
 use App\Http\Resources\EmailTemplateResource;
 use App\Models\EmailTemplate;
 use App\Models\EmailTemplateRevision;
+use App\Services\EmailTemplate\HtmlCompiler;
 use App\Services\EmailTemplate\LayoutRenderer;
 use App\Services\EmailTemplate\MjmlCompiler;
-use App\Services\EmailTemplate\HtmlCompiler;
 use App\Services\EmailTemplate\VariableInterpolator;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Http\Requests\StoreEmailTemplateRequest;
-use App\Http\Requests\UpdateEmailTemplateRequest;
 
 class EmailTemplateController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->authorize('viewAny', EmailTemplate::class);
+
         $query = EmailTemplate::query()
             ->where('company_id', $request->user()->company_id);
 
         if ($search = $request->string('search')) {
-            $like = '%' . $search . '%';
-            $query->where(fn($q) => $q
+            $like = '%'.$search.'%';
+            $query->where(fn ($q) => $q
                 ->where('name', 'like', $like)
                 ->orWhere('subject', 'like', $like)
                 ->orWhere('preview_text', 'like', $like)
@@ -37,7 +39,7 @@ class EmailTemplateController extends Controller
             ->with('creator:id,name,email')
             ->latest()
             ->paginate(
-                perPage: $request->integer('per_page', 15),
+                perPage: $this->perPage(),
                 page: $request->integer('page', 1)
             );
 
@@ -49,7 +51,7 @@ class EmailTemplateController extends Controller
      |-----------------------------------------------------------------*/
     public function store(StoreEmailTemplateRequest $request): EmailTemplateResource
     {
-        $this->authorize('store', EmailTemplate::class);
+        $this->authorize('create', EmailTemplate::class);
 
         $data = $request->validated();
         $user = $request->user();
@@ -62,11 +64,11 @@ class EmailTemplateController extends Controller
             : app(HtmlCompiler::class)->compile($data['html_source']);
 
         $template = EmailTemplate::query()->create($data + [
-                'company_id' => $user->company_id,
-                'created_by' => $user->id,
-                'html_cached' => $html,
-                'text_cached' => $text,
-            ]);
+            'company_id' => $user->company_id,
+            'created_by' => $user->id,
+            'html_cached' => $html,
+            'text_cached' => $text,
+        ]);
 
         /* initial revision ----------------------------------------- */
         $template->revisions()->create([
@@ -95,9 +97,8 @@ class EmailTemplateController extends Controller
      |-----------------------------------------------------------------*/
     public function update(
         UpdateEmailTemplateRequest $request,
-        EmailTemplate              $template
-    ): EmailTemplateResource
-    {
+        EmailTemplate $template
+    ): EmailTemplateResource {
         $this->authorize('update', $template);
         $data = $request->validated();
 
@@ -133,8 +134,9 @@ class EmailTemplateController extends Controller
             $template->revisions()
                 ->latest('id')
                 ->skip(5)
-                ->take(PHP_INT_MAX)
-                ->delete();
+                ->take(1000)
+                ->pluck('id')
+                ->whenNotEmpty(fn ($old) => EmailTemplateRevision::query()->whereKey($old)->delete());
         });
 
         return new EmailTemplateResource($template);
@@ -156,19 +158,11 @@ class EmailTemplateController extends Controller
      |-----------------------------------------------------------------*/
     public function duplicate(EmailTemplate $template): EmailTemplateResource
     {
+        $this->authorize('view', $template);
         $this->authorize('create', EmailTemplate::class);
 
-        $clone = $template->replicate([
-            'type',
-            'name',
-            'subject',
-            'preview_text',
-            'layout_json',
-            'html_source',
-            'html_cached',
-            'text_cached',
-        ]);
-        $clone->name = $template->name . ' (copy)';
+        $clone = $template->replicate(['uuid']);
+        $clone->name = $template->name.' (copy)';
         $clone->company_id = Auth::user()->company_id;
         $clone->created_by = Auth::id();
         $clone->push();
@@ -188,24 +182,23 @@ class EmailTemplateController extends Controller
      | Preview
      |-----------------------------------------------------------------*/
     public function preview(
-        EmailTemplate        $template,
-        LayoutRenderer       $renderer,
-        MjmlCompiler         $mjml,
+        EmailTemplate $template,
+        LayoutRenderer $renderer,
+        MjmlCompiler $mjml,
         HtmlCompiler $htmlCompiler,
         VariableInterpolator $vars
-    ): JsonResponse
-    {
+    ): JsonResponse {
         $this->authorize('view', $template);
 
         if ($template->type === 'builder') {
             $mjmlMarkup = $renderer->toMjml($template->layout_json);
             $company = $template->company;
-            $mjmlMarkup = $vars->interpolate($mjmlMarkup, $company);
+            $mjmlMarkup = $vars->interpolate($mjmlMarkup, $company, html: true);
             ['html' => $html, 'text' => $text] = $mjml->compile($mjmlMarkup);
         } else {
             ['html' => $html, 'text' => $text] = $htmlCompiler->compile($template->html_source);
             $company = $template->company;
-            $html = $vars->interpolate($html, $company);
+            $html = $vars->interpolate($html, $company, html: true);
             $text = $vars->interpolate($text, $company);
         }
 

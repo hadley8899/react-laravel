@@ -3,19 +3,11 @@
 namespace App\Services\Vehicle;
 
 use App\Models\Vehicle;
-use App\Services\Vehicle\VehicleService;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class VehicleListService extends VehicleService
 {
-    /**
-     * @param string|null $search
-     * @param int $companyId
-     * @param string|null $customerUuId
-     * @return Builder
-     */
-    public static function listVehicles(string|null $search, int $companyId, ?string $customerUuId = null,): Builder
+    public static function listVehicles(?string $search, int $companyId, ?string $customerUuId = null): Builder
     {
         $query = Vehicle::query()
             ->with(['customer'])

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class CampaignEvent extends Model
 {
     use HasUuid;
+
     public $timestamps = false;
 
     protected $fillable = [

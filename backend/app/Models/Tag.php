@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Tag extends Model
 {
-    use HasUuid, HasFactory, HasTimestamps;
+    use HasFactory, HasTimestamps, HasUuid;
 
     protected $fillable = ['company_id', 'name', 'color'];
 

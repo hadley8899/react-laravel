@@ -29,7 +29,7 @@ class CompanyVariableController extends Controller
         $specialDefinitions = Company::specialVariableDefinitions();
         $specialValues = $company->specialVariableValues();
 
-        $specialVariables = collect($specialDefinitions)->map(function ($def) use ($specialValues, $company) {
+        $specialVariables = collect($specialDefinitions)->map(function ($def) use ($specialValues) {
 
             return new CompanyVariable()->fill([
                 'uuid' => null,
@@ -68,23 +68,22 @@ class CompanyVariableController extends Controller
         return new CompanyVariableResource($variable);
     }
 
-    public function show(CompanyVariable $variable): CompanyVariableResource
+    public function show(CompanyVariable $companyVariable): CompanyVariableResource
     {
-        $this->authorizeAccount($variable);
+        $this->authorizeAccount($companyVariable);
 
-        return new CompanyVariableResource($variable);
+        return new CompanyVariableResource($companyVariable);
     }
 
     public function update(
         UpdateCompanyVariableRequest $request,
-        CompanyVariable              $companyVariable
-    ): CompanyVariableResource
-    {
+        CompanyVariable $companyVariable
+    ): CompanyVariableResource {
         $this->authorizeAccount($companyVariable);
 
         $data = $request->validated();
 
-        /* swap out file if a new image is uploaded  */
+        /* swap out file if a new image is uploaded */
         if (($companyVariable->type === 'image' || ($data['type'] ?? '') === 'image')
             && $request->hasFile('value')) {
 
@@ -102,11 +101,12 @@ class CompanyVariableController extends Controller
         return new CompanyVariableResource($companyVariable);
     }
 
-    public function destroy(CompanyVariable $variable)
+    public function destroy(CompanyVariable $companyVariable)
     {
-        $this->authorizeAccount($variable);
+        $this->authorizeAccount($companyVariable);
 
-        $variable->delete();
+        abort_unless($companyVariable->can_be_deleted, 422, 'This variable is built in and cannot be deleted.');
+        $companyVariable->delete();
 
         return response()->noContent();
     }

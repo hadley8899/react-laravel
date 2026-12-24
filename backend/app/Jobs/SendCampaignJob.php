@@ -6,9 +6,9 @@ use App\Enums\CampaignContactStatus;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Services\Email\EmailDispatcher;
+use App\Services\EmailTemplate\HtmlCompiler;
 use App\Services\EmailTemplate\LayoutRenderer;
 use App\Services\EmailTemplate\MjmlCompiler;
-use App\Services\EmailTemplate\HtmlCompiler;
 use App\Services\EmailTemplate\VariableInterpolator;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,18 +24,18 @@ class SendCampaignJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public Campaign $campaign)
-    {
-    }
+    /** Below DB_QUEUE_RETRY_AFTER. */
+    public int $timeout = 3600;
+
+    public function __construct(public Campaign $campaign) {}
 
     public function handle(
-        EmailDispatcher      $mailer,
-        LayoutRenderer       $renderer,
-        MjmlCompiler         $mjml,
-        HtmlCompiler         $htmlCompiler,
+        EmailDispatcher $mailer,
+        LayoutRenderer $renderer,
+        MjmlCompiler $mjml,
+        HtmlCompiler $htmlCompiler,
         VariableInterpolator $vars
-    ): void
-    {
+    ): void {
         if ($this->campaign->status !== CampaignStatus::Queued) {
             return;
         }
@@ -57,7 +57,7 @@ class SendCampaignJob implements ShouldQueue
          | 2. Generate campaign-level content
          |----------------------------------------------------------- */
         $company = $this->campaign->company;
-        $htmlBase = $vars->interpolate($template->html_cached, $company);
+        $htmlBase = $vars->interpolate($template->html_cached, $company, html: true);
         $textBase = $vars->interpolate($template->text_cached, $company);
         $subjectBase = $vars->interpolate($this->campaign->subject, $company);
         $fromAddress = optional($this->campaign->fromAddress)->email
@@ -70,12 +70,12 @@ class SendCampaignJob implements ShouldQueue
          |----------------------------------------------------------- */
         $contacts = $this->campaign->contacts()
             ->where('status', CampaignContactStatus::Pending)
-            ->with('customer')
+            ->with('customer.customVariableValues.variable')
             ->get();
 
         foreach ($contacts as $contact) {
             // contact-specific interpolation
-            $html = $vars->interpolate($htmlBase, null, $contact->customer);
+            $html = $vars->interpolate($htmlBase, null, $contact->customer, html: true);
             $text = $vars->interpolate($textBase, null, $contact->customer);
             $subject = $vars->interpolate($subjectBase, null, $contact->customer);
 
@@ -83,6 +83,7 @@ class SendCampaignJob implements ShouldQueue
                 /* strip any leftover tags like {{name}} */
                 $html = preg_replace('/\{\{.*?}}/', '', $html);
                 $text = preg_replace('/\{\{.*?}}/', '', $text);
+                $subject = preg_replace('/\{\{.*?}}/', '', $subject);
 
                 $messageId = $mailer->send([
                     'from' => $fromAddress,
@@ -91,7 +92,7 @@ class SendCampaignJob implements ShouldQueue
                     'html' => $html,
                     'text' => $text,
                     'reply_to' => $this->campaign->reply_to,
-                    'meta' => ['v:campaign_contact_id' => (string)$contact->uuid],
+                    'meta' => ['v:campaign_contact_id' => (string) $contact->uuid],
                 ]);
 
                 $contact->update([

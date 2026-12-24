@@ -12,7 +12,7 @@ class CompanyPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view_settings');
+        return $user->can('view_settings') || $user->can('switch_companies');
     }
 
     /**
@@ -20,10 +20,7 @@ class CompanyPolicy
      */
     public function view(User $user, Company $company): bool
     {
-        if ($user->hasRole('Super Admin')) {
-            return true;
-        }
-        return $user->hasPermissionTo('view_settings') && $user->company_id === $company->id;
+        return $user->can('view_settings') && $user->company_id === $company->id;
     }
 
     /**
@@ -32,7 +29,7 @@ class CompanyPolicy
     public function create(User $user): bool
     {
         // Only allow if user has permission (usually only admins)
-        return $user->hasPermissionTo('update_company');
+        return $user->can('update_company');
     }
 
     /**
@@ -40,10 +37,7 @@ class CompanyPolicy
      */
     public function update(User $user, Company $company): bool
     {
-        if ($user->hasRole('Super Admin')) {
-            return true;
-        }
-        return $user->hasPermissionTo('update_company') && $user->company_id === $company->id;
+        return $user->can('update_company') && $user->company_id === $company->id;
     }
 
     /**
@@ -51,10 +45,7 @@ class CompanyPolicy
      */
     public function delete(User $user, Company $company): bool
     {
-        if ($user->hasRole('Super Admin')) {
-            return true;
-        }
-        return $user->hasPermissionTo('update_company') && $user->company_id === $company->id;
+        return $user->can('update_company') && $user->company_id === $company->id;
     }
 
     /**
@@ -62,10 +53,7 @@ class CompanyPolicy
      */
     public function restore(User $user, Company $company): bool
     {
-        if ($user->hasRole('Super Admin')) {
-            return true;
-        }
-        return $user->hasPermissionTo('update_company') && $user->company_id === $company->id;
+        return $user->can('update_company') && $user->company_id === $company->id;
     }
 
     /**
@@ -73,9 +61,6 @@ class CompanyPolicy
      */
     public function forceDelete(User $user, Company $company): bool
     {
-        if ($user->hasRole('Super Admin')) {
-            return true;
-        }
-        return $user->hasPermissionTo('update_company') && $user->company_id === $company->id;
+        return $user->can('update_company') && $user->company_id === $company->id;
     }
 }

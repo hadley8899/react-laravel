@@ -15,8 +15,6 @@ class GenericNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @param string $message
      */
     public function __construct(string $message)
     {
@@ -38,13 +36,13 @@ class GenericNotification extends Notification implements ShouldQueue
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-                    ->line($this->message)
-                    ->line('Thank you for using our application!');
+            ->line($this->message)
+            ->line('Thank you for using our application!');
     }
 
     /**

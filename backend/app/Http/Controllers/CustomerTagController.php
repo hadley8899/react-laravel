@@ -5,12 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
 use App\Models\Tag;
-
 // ★ add
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\UnauthorizedException;
 
 class CustomerTagController extends Controller
@@ -23,7 +22,7 @@ class CustomerTagController extends Controller
         $this->authorize('update', $customer);
 
         if ($customer->company_id !== Auth::user()->company->id) {
-            throw new UnauthorizedException();
+            throw new UnauthorizedException;
         }
 
         // uuids coming from the frontend

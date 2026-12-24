@@ -31,9 +31,9 @@ class CustomerFactory extends Factory
             'first_name' => $this->faker->firstName,
             'last_name' => $this->faker->lastName,
             'email' => $this->faker->unique()->safeEmail,
-            'phone' => $this->faker->phoneNumber,
+            'phone' => $this->faker->numerify('01632 960###'),
             'address' => $this->faker->address,
-            'status' => $this->faker->randomElement(['Active', 'Inactive']),
+            'status' => 'Active',
             'total_spent' => $this->faker->randomFloat(2, 0, 10000),
             'company_id' => Company::factory(),
         ];

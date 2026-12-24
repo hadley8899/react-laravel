@@ -11,7 +11,7 @@ class UpdateCompanyRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('company'));
     }
 
     /**
@@ -26,7 +26,7 @@ class UpdateCompanyRequest extends FormRequest
             'address' => ['sometimes', 'nullable', 'string'],
             'billing_address' => ['sometimes', 'nullable', 'string'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:64'],
-            'email' => ['sometimes', 'email', 'max:255', 'unique:companies,email,' . $this->route('company')->id],
+            'email' => ['sometimes', 'email', 'max:255', 'unique:companies,email,'.$this->route('company')->id],
             'website' => ['sometimes', 'nullable', 'url', 'max:255'],
             'logo' => ['sometimes', 'image', 'max:10000'], // 10MB max
             'tax_id' => ['sometimes', 'nullable', 'string', 'max:64'],
@@ -42,7 +42,7 @@ class UpdateCompanyRequest extends FormRequest
             'locale' => ['sometimes', 'nullable', 'string', 'max:8'],
             'default_units' => ['sometimes', 'nullable', 'string', 'max:64'],
             'notes' => ['sometimes', 'nullable', 'string'],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/'],
+            'slug' => ['sometimes', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/', 'unique:companies,slug,'.$this->route('company')->id],
         ];
     }
 }

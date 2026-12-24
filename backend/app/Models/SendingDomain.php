@@ -14,6 +14,7 @@ class SendingDomain extends Model
     use HasFactory, HasUuid;
 
     protected $fillable = ['company_id', 'domain', 'mailgun_id', 'state', 'dns_records'];
+
     protected $casts = [
         'dns_records' => 'array',
         'state' => DomainStatus::class,
@@ -29,4 +30,3 @@ class SendingDomain extends Model
         return $this->hasMany(FromAddress::class);
     }
 }
-

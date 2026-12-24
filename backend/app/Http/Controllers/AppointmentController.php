@@ -11,12 +11,11 @@ use App\Services\Appointment\AppointmentDestroyService;
 use App\Services\Appointment\AppointmentListService;
 use App\Services\Appointment\AppointmentStoreService;
 use App\Services\Appointment\AppointmentUpdateService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Throwable;
 
 class AppointmentController extends Controller
@@ -28,9 +27,6 @@ class AppointmentController extends Controller
         $this->authorizeResource(Appointment::class, 'appointment');
     }
 
-    /**
-     * @return AnonymousResourceCollection
-     */
     public function index(): AnonymousResourceCollection
     {
         return AppointmentResource::collection(AppointmentListService::listAppointments(
@@ -39,13 +35,9 @@ class AppointmentController extends Controller
             request('status'),
             request('date_from'),
             request('date_to')
-        )->paginate());
+        )->paginate($this->perPage()));
     }
 
-    /**
-     * @param StoreAppointmentRequest $request
-     * @return AppointmentResource|JsonResponse
-     */
     public function store(StoreAppointmentRequest $request): AppointmentResource|JsonResponse
     {
         $validated = $request->validated();
@@ -64,17 +56,15 @@ class AppointmentController extends Controller
                 $validated['mechanic_assigned'] ?? null,
                 $validated['notes'] ?? null
             );
+
             return new AppointmentResource($appointment->load(['customer', 'vehicle']));
         } catch (Throwable $e) {
-            DB::rollBack();
-            return response()->json(['message' => 'Error creating appointment', 'error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['message' => 'Error creating appointment'], 500);
         }
     }
 
-    /**
-     * @param Appointment $appointment
-     * @return AppointmentResource
-     */
     public function show(Appointment $appointment): AppointmentResource
     {
         // Does the appointment belong to the user's company?
@@ -85,11 +75,6 @@ class AppointmentController extends Controller
         return new AppointmentResource($appointment);
     }
 
-    /**
-     * @param UpdateAppointmentRequest $req
-     * @param Appointment $appointment
-     * @return AppointmentResource|JsonResponse
-     */
     public function update(UpdateAppointmentRequest $req, Appointment $appointment): AppointmentResource|JsonResponse
     {
         // Does the appointment belong to the user's company?
@@ -99,16 +84,15 @@ class AppointmentController extends Controller
 
         try {
             $updatedAppointment = AppointmentUpdateService::update($appointment, $req->validated());
+
             return new AppointmentResource($updatedAppointment);
         } catch (Throwable $e) {
-            return response()->json(['message' => 'Error updating appointment', 'error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['message' => 'Error updating appointment'], 500);
         }
     }
 
-    /**
-     * @param Appointment $appointment
-     * @return JsonResponse
-     */
     public function destroy(Appointment $appointment): JsonResponse
     {
         // Does the appointment belong to the user's company?

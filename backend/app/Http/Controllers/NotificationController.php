@@ -14,6 +14,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $notifications = $user->notifications()->paginate(15);
+
         return response()->json($notifications);
     }
 
@@ -25,6 +26,7 @@ class NotificationController extends Controller
         $user = Auth::user();
         $notification = $user->notifications()->findOrFail($id);
         $notification->markAsRead();
+
         return response()->json(['message' => 'Notification marked as read.']);
     }
 
@@ -35,6 +37,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $user->unreadNotifications->markAsRead();
+
         return response()->json(['message' => 'All unread notifications marked as read.']);
     }
 
@@ -46,7 +49,7 @@ class NotificationController extends Controller
         $user = Auth::user();
         $notification = $user->notifications()->findOrFail($id);
         $notification->delete();
+
         return response()->json(['message' => 'Notification deleted.']);
     }
 }
-

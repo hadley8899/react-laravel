@@ -9,13 +9,6 @@ use Illuminate\Support\Facades\Storage;
 
 class CompanyUpdateService extends CompanyService
 {
-    /**
-     * @param Company $company
-     * @param array $validated
-     * @param $logo
-     * @return Company
-     *
-     */
     public static function updateCompany(Company $company, array $validated, $logo): Company
     {
         if ($logo) {
@@ -26,13 +19,6 @@ class CompanyUpdateService extends CompanyService
                 }
 
                 $validated['logo_path'] = $logo->store('company-logos', 'public');
-
-                $validated['logo_url'] = asset('storage/' . $validated['logo_path']);
-
-                Log::info('Logo stored successfully', [
-                    'path' => $validated['logo_path'],
-                    'url' => $validated['logo_url'],
-                ]);
             } catch (Exception $e) {
                 Log::error('Error uploading logo', [
                     'exception' => $e->getMessage(),

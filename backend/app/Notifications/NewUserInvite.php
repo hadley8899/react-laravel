@@ -15,23 +15,19 @@ class NewUserInvite extends Notification implements ShouldQueue
 
     /**
      * The newly registered user instance.
-     *
-     * @var User
      */
     public User $newUser;
 
     /**
      * The company the user registered for.
-     *
-     * @var Company
      */
     public Company $company;
 
     /**
      * Create a new notification instance.
      *
-     * @param User $newUser The user who has just registered.
-     * @param Company $company The company they belong to.
+     * @param  User  $newUser  The user who has just registered.
+     * @param  Company  $company  The company they belong to.
      */
     public function __construct(User $newUser, Company $company)
     {
@@ -53,22 +49,20 @@ class NewUserInvite extends Notification implements ShouldQueue
         return ['mail'];
     }
 
-
     /**
      * Get the mail representation of the notification.
      *
-     * @param object $notifiable The notifiable entity.
-     * @return MailMessage
+     * @param  object  $notifiable  The notifiable entity.
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendUrl = env('FRONTEND_URL', 'http://localhost:5173');
-        $acceptInvitationUrl = url($frontendUrl . '/accept-invitation?token=' . $this->newUser->invitation_token);
+        $frontendUrl = config('app.frontend_url');
+        $acceptInvitationUrl = url($frontendUrl.'/accept-invitation?token='.$this->newUser->invitation_token);
 
         return new MailMessage()
-            ->subject('You have been invited to join ' . $this->company->name)
-            ->greeting('Hello ' . $this->newUser->name . ',')
-            ->line('You have been invited to join the company ' . $this->company->name . '.')
+            ->subject('You have been invited to join '.$this->company->name)
+            ->greeting('Hello '.$this->newUser->name.',')
+            ->line('You have been invited to join the company '.$this->company->name.'.')
             ->line('Please click the button below to accept the invitation and set your password.')
             ->action('Accept Invitation', $acceptInvitationUrl)
             ->line('If you did not expect this invitation, you can ignore this email.');
@@ -77,7 +71,7 @@ class NewUserInvite extends Notification implements ShouldQueue
     /**
      * Get the array representation of the notification.
      *
-     * @param object $notifiable The notifiable entity.
+     * @param  object  $notifiable  The notifiable entity.
      * @return array<string, int|string>
      */
     public function toArray(object $notifiable): array
@@ -85,7 +79,7 @@ class NewUserInvite extends Notification implements ShouldQueue
         return [
             'user_id' => $this->newUser->id,
             'company_id' => $this->company->id,
-            'message' => 'You have been invited to join ' . $this->company->name,
+            'message' => 'You have been invited to join '.$this->company->name,
         ];
     }
 }

@@ -10,7 +10,7 @@ trait HasUuid
     {
         static::creating(static function ($model) {
             if (empty($model->uuid)) {
-                $model->uuid = (string)Str::uuid();
+                $model->uuid = (string) Str::uuid();
             }
         });
     }
@@ -20,11 +20,8 @@ trait HasUuid
         return 'uuid';
     }
 
-    /**
-     * @return string
-     */
     public static function generateUuid(): string
     {
-        return (string)Str::uuid();
+        return (string) Str::uuid();
     }
 }

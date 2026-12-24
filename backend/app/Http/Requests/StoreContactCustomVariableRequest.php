@@ -22,7 +22,7 @@ class StoreContactCustomVariableRequest extends FormRequest
                 'string',
                 'max:255',
                 'regex:/^[A-Z0-9_]+$/',
-                'unique:contact_custom_variables,key,NULL,id,company_id,' . $companyId,
+                'unique:contact_custom_variables,key,NULL,id,company_id,'.$companyId,
             ],
             'type' => ['required', 'in:text,image'],
             'meta' => ['nullable', 'array'],

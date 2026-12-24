@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class CustomerImportResource extends JsonResource
 {
-    /** @inheritDoc */
+    /** {@inheritDoc} */
     public function toArray(Request $request): array
     {
         return [

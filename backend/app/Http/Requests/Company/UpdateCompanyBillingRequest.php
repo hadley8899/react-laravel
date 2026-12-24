@@ -12,7 +12,7 @@ class UpdateCompanyBillingRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update_invoice_settings') && $this->user()->company_id === $this->route('company')->id;
     }
 
     /**

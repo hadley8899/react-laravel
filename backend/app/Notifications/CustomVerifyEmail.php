@@ -12,8 +12,7 @@ class CustomVerifyEmail extends BaseVerifyEmail
     /**
      * Get the verification URL for the given notifiable.
      *
-     * @param mixed $notifiable
-     * @return string
+     * @param  mixed  $notifiable
      */
     protected function verificationUrl($notifiable): string
     {

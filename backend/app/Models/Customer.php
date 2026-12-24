@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Traits\HasUuid;
 use Database\Factories\CustomerFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,13 @@ class Customer extends Model
         'total_spent',
         'company_id',
     ];
+
+    /** People a campaign can go to. */
+    #[Scope]
+    protected function emailable(Builder $query): void
+    {
+        $query->where('status', 'Active')->whereNotNull('email')->where('email', '!=', '');
+    }
 
     /* -------------------------------------------------------------
      |  Relationships

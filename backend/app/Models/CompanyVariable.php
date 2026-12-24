@@ -18,7 +18,7 @@ class CompanyVariable extends Model
         'value',
         'type',
         'meta',
-        'can_be_deleted'
+        'can_be_deleted',
     ];
 
     protected $casts = [
@@ -26,9 +26,6 @@ class CompanyVariable extends Model
         'can_be_deleted' => 'boolean',
     ];
 
-    /**
-     * @return BelongsTo
-     */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

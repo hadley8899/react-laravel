@@ -12,7 +12,7 @@ class AppointmentPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view_appointments');
+        return $user->can('view_appointments');
     }
 
     /**
@@ -24,7 +24,8 @@ class AppointmentPolicy
         if ($appointment->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('view_appointments');
+
+        return $user->can('view_appointments');
     }
 
     /**
@@ -32,7 +33,7 @@ class AppointmentPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create_appointments');
+        return $user->can('create_appointments');
     }
 
     /**
@@ -44,7 +45,8 @@ class AppointmentPolicy
         if ($appointment->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('update_appointments');
+
+        return $user->can('update_appointments');
     }
 
     /**
@@ -56,7 +58,8 @@ class AppointmentPolicy
         if ($appointment->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_appointments');
+
+        return $user->can('delete_appointments');
     }
 
     /**
@@ -68,7 +71,8 @@ class AppointmentPolicy
         if ($appointment->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('update_appointments');
+
+        return $user->can('update_appointments');
     }
 
     /**
@@ -80,7 +84,7 @@ class AppointmentPolicy
         if ($appointment->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_appointments');
+
+        return $user->can('delete_appointments');
     }
 }
-

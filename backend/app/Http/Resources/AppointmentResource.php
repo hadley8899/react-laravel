@@ -10,16 +10,16 @@ class AppointmentResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'uuid'              => $this->uuid,
-            'service_type'      => $this->service_type,
-            'date_time'         => $this->date_time->toIso8601String(),
-            'duration_minutes'  => $this->duration_minutes,
-            'status'            => $this->status,
+            'uuid' => $this->uuid,
+            'service_type' => $this->service_type,
+            'date_time' => $this->date_time->toIso8601String(),
+            'duration_minutes' => $this->duration_minutes,
+            'status' => $this->status,
             'mechanic_assigned' => $this->mechanic_assigned,
-            'notes'             => $this->notes,
+            'notes' => $this->notes,
 
             'customer' => new CustomerResource($this->customer),
-            'vehicle'  => new VehicleResource($this->vehicle),
+            'vehicle' => new VehicleResource($this->vehicle),
         ];
     }
 }

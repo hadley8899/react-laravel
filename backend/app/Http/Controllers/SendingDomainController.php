@@ -166,13 +166,13 @@ class SendingDomainController extends Controller
      */
     private function registerMailgunWebhooks(Mailgun $mg, string $domain): void
     {
-        $webhookUrl = rtrim(config('app.url'), '/') . '/api/webhooks/mailgun';
+        $webhookUrl = rtrim(config('app.url'), '/').'/webhooks/mailgun';
 
         foreach (self::MAILGUN_WEBHOOK_EVENTS as $event) {
             try {
                 $mg->webhooks()->create($domain, $event, [$webhookUrl]);
             } catch (Throwable $e) {
-                if (!str_contains($e->getMessage(), 'Webhook already exists')) {
+                if (! str_contains($e->getMessage(), 'Webhook already exists')) {
                     throw $e;
                 }
             }

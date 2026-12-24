@@ -18,12 +18,12 @@ class CustomersImportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $timeout = 0;
+    /** Below DB_QUEUE_RETRY_AFTER, or a second worker would start the same import again. */
+    public int $timeout = 3600;
 
+    public int $tries = 1;
 
-    public function __construct(private readonly CustomerImport $import)
-    {
-    }
+    public function __construct(private readonly CustomerImport $import) {}
 
     public function handle(): void
     {

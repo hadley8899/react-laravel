@@ -21,6 +21,7 @@ class TagController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $tags = Tag::query()->where('company_id', Auth::user()->company->id)->get();
+
         return TagResource::collection($tags);
     }
 
@@ -30,6 +31,7 @@ class TagController extends Controller
         $validated['company_id'] = Auth::user()->company->id;
 
         $tag = Tag::query()->create($validated);
+
         return new TagResource($tag);
     }
 
@@ -41,19 +43,22 @@ class TagController extends Controller
     public function update(UpdateTagRequest $request, Tag $tag): TagResource
     {
         $tag->update($request->validated());
+
         return new TagResource($tag->fresh());
     }
 
     public function destroy(Tag $tag): JsonResponse
     {
         $tag->delete();
+
         return response()->json(null, 204);
     }
 
     /** Return customers associated with this tag */
     public function customers(Tag $tag): AnonymousResourceCollection
     {
-        $tag->load(['customers.tags']);
-        return CustomerResource::collection($tag->customers);
+        $this->authorize('view', $tag);
+
+        return CustomerResource::collection($tag->customers()->with(['tags', 'customVariableValues'])->paginate($this->perPage(50)));
     }
 }

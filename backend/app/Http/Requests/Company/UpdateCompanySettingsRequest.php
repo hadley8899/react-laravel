@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Company;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class UpdateCompanySettingsRequest extends FormRequest
@@ -13,15 +13,13 @@ class UpdateCompanySettingsRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Ensure the authenticated user belongs to the company they are trying to update
-        $company = $this->route('company'); // Get company from route model binding
-        return Auth::check() && Auth::user()->company_id === $company->id;
+        return $this->user()->can('update_appointment_settings') && $this->user()->company_id === $this->route('company')->id;
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -33,7 +31,7 @@ class UpdateCompanySettingsRequest extends FormRequest
                 Rule::requiredIf($this->input('send_appointment_reminders') == true), // Required only if sending reminders
                 'nullable', // Allow null if send_reminders is false
                 'string',
-                Rule::in(['1h', '3h', '12h', '24h', '48h'])
+                Rule::in(['1h', '3h', '12h', '24h', '48h']),
             ],
             // Optional fields
             'appointment_buffer_time' => ['required', 'integer', 'min:0', 'max:120'], // E.g., 0 to 2 hours buffer

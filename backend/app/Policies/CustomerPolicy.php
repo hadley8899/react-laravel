@@ -12,7 +12,7 @@ class CustomerPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view_customers');
+        return $user->can('view_customers');
     }
 
     /**
@@ -24,7 +24,8 @@ class CustomerPolicy
         if ($customer->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('view_customers');
+
+        return $user->can('view_customers');
     }
 
     /**
@@ -32,7 +33,7 @@ class CustomerPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create_customers');
+        return $user->can('create_customers');
     }
 
     /**
@@ -44,7 +45,8 @@ class CustomerPolicy
         if ($customer->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('update_customers');
+
+        return $user->can('update_customers');
     }
 
     /**
@@ -56,7 +58,8 @@ class CustomerPolicy
         if ($customer->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_customers');
+
+        return $user->can('delete_customers');
     }
 
     /**
@@ -68,7 +71,8 @@ class CustomerPolicy
         if ($customer->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('update_customers');
+
+        return $user->can('update_customers');
     }
 
     /**
@@ -80,7 +84,7 @@ class CustomerPolicy
         if ($customer->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_customers');
+
+        return $user->can('delete_customers');
     }
 }
-

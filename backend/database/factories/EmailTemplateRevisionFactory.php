@@ -2,7 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\{EmailTemplate, EmailTemplateRevision};
+use App\Models\EmailTemplate;
+use App\Models\EmailTemplateRevision;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class EmailTemplateRevisionFactory extends Factory
@@ -11,16 +12,13 @@ class EmailTemplateRevisionFactory extends Factory
 
     public function definition(): array
     {
-        $template = EmailTemplate::inRandomOrder()->first()
-            ?? EmailTemplate::factory()->create();
-
         return [
-            'template_id' => $template->id,
-            'layout_json' => $template->layout_json,
-            'html_cached' => $template->html_cached,
-            'text_cached' => $template->text_cached,
-            'created_by'  => $template->created_by,
-            'created_at'  => now(),
+            'template_id' => EmailTemplate::factory(),
+            'layout_json' => fn (array $revision) => EmailTemplate::query()->find($revision['template_id'])->layout_json,
+            'html_cached' => fn (array $revision) => EmailTemplate::query()->find($revision['template_id'])->html_cached,
+            'text_cached' => fn (array $revision) => EmailTemplate::query()->find($revision['template_id'])->text_cached,
+            'created_by' => fn (array $revision) => EmailTemplate::query()->find($revision['template_id'])->created_by,
+            'created_at' => now(),
         ];
     }
 }

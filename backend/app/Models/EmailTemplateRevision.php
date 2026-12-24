@@ -12,6 +12,7 @@ class EmailTemplateRevision extends Model
     use HasFactory, HasUuid;
 
     public $timestamps = false;
+
     protected $fillable = [
         'template_id',
         'layout_json',
@@ -23,7 +24,7 @@ class EmailTemplateRevision extends Model
 
     protected $casts = [
         'layout_json' => 'array',
-        'created_at'  => 'datetime',
+        'created_at' => 'datetime',
     ];
 
     public function template(): BelongsTo

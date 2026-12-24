@@ -12,10 +12,10 @@ class InvoiceItemResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'description' => $this->description,
-            'quantity' => (float)$this->quantity,
+            'quantity' => (float) $this->quantity,
             'unit' => $this->unit,
-            'unit_price' => (float)$this->unit_price,
-            'amount' => (float)$this->amount,
+            'unit_price' => (float) $this->unit_price,
+            'amount' => (float) $this->amount,
         ];
     }
 }

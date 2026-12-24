@@ -12,7 +12,7 @@ class VehiclePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view_vehicles');
+        return $user->can('view_vehicles');
     }
 
     /**
@@ -25,8 +25,7 @@ class VehiclePolicy
             return false;
         }
 
-
-        return $user->hasPermissionTo('view_vehicles');
+        return $user->can('view_vehicles');
     }
 
     /**
@@ -34,7 +33,7 @@ class VehiclePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create_vehicles');
+        return $user->can('create_vehicles');
     }
 
     /**
@@ -46,7 +45,8 @@ class VehiclePolicy
         if ($vehicle->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('update_vehicles');
+
+        return $user->can('update_vehicles');
     }
 
     /**
@@ -58,7 +58,8 @@ class VehiclePolicy
         if ($vehicle->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_vehicles');
+
+        return $user->can('delete_vehicles');
     }
 
     /**
@@ -71,7 +72,7 @@ class VehiclePolicy
             return false;
         }
 
-        return $user->hasPermissionTo('update_vehicles');
+        return $user->can('update_vehicles');
     }
 
     /**
@@ -83,7 +84,7 @@ class VehiclePolicy
         if ($vehicle->company_id !== $user->company_id) {
             return false;
         }
-        return $user->hasPermissionTo('delete_vehicles');
+
+        return $user->can('delete_vehicles');
     }
 }
-

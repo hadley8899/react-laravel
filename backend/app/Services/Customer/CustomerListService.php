@@ -8,24 +8,20 @@ use Illuminate\Database\Eloquent\Builder;
 class CustomerListService extends CustomerService
 {
     /**
-     * @param int $companyId
-     * @param bool $showInactive
-     * @param string|null $search
-     * @param string[] $tagIds
-     * @return Builder
+     * @param  string[]  $tagIds
      */
     public static function listCustomers(int $companyId, bool $showInactive = false, ?string $search = null, $tagIds = []): Builder
     {
         $customersQuery = Customer::query()
             ->with(['tags'])
-            ->where('company_id',$companyId);
+            ->where('company_id', $companyId);
 
-        if (!$showInactive) {
+        if (! $showInactive) {
             $customersQuery->where('status', '!=', 'Inactive');
         }
 
         if (count($tagIds) > 0) {
-            $customersQuery->whereHas('tags', fn($q) => $q->whereIn('tags.uuid', $tagIds));
+            $customersQuery->whereHas('tags', fn ($q) => $q->whereIn('tags.uuid', $tagIds));
         }
 
         if ($search) {
@@ -42,10 +38,11 @@ class CustomerListService extends CustomerService
         return $customersQuery;
     }
 
-    public static function countCustomersByTags(int $companyId, array $tags):int
+    public static function countCustomersByTags(int $companyId, array $tags): int
     {
         return Customer::query()
             ->where('company_id', $companyId)
+            ->emailable()
             ->whereHas('tags', function ($query) use ($tags) {
                 $query->whereIn('tags.uuid', $tags);
             })

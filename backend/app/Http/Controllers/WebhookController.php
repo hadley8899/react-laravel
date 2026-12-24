@@ -7,32 +7,22 @@ use App\Enums\CampaignEventType;
 use App\Models\CampaignContact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class WebhookController extends Controller
 {
     public function handle(Request $request)
     {
-        $timestamp = $request->input('signature.timestamp');
-        $token = $request->input('signature.token');
-        $signature = $request->input('signature.signature');
+        if (! $this->isFromMailgun($request)) {
+            Log::warning('Mailgun webhook refused: the signature is missing or wrong');
 
-        $signingKey = config('services.mailgun.signing_secret')   // ← NEW
-            ?? config('services.mailgun.secret');                 //   (fallback)
-
-        $computed = hash_hmac('sha256', $timestamp . $token, $signingKey);
-
-        if (!hash_equals($computed, $signature)) {
-            Log::warning('Mailgun webhook signature mismatch');
             return response()->json(['message' => 'invalid signature'], 400);
         }
 
-        /* ── 2.  Resolve the CampaignContact ────────────────────────────── */
-        $event = $request->input('event-data');
-        $eventName = Str::of($event['event'])->lower()->singular();      // “opened” → “open”
-        $messageId = trim($event['message']['headers']['message-id'] ?? '', '<>');
+        /* ── Resolve the CampaignContact ────────────────────────────── */
+        $event = (array) $request->input('event-data', []);
+        $messageId = trim($event['message']['headers']['message-id'] ?? '', '<> ');
 
-        if (!$messageId) {
+        if (! $messageId) {
             return response()->json(['message' => 'missing message-id'], 422);
         }
 
@@ -41,13 +31,21 @@ class WebhookController extends Controller
             ->orWhere('provider_message_id', "<$messageId>")            // match either style
             ->first();
 
-        if (!$contact) {
+        if (! $contact) {
             Log::warning('Mailgun webhook: message-id not found', ['id' => $messageId]);
+
             return response()->json(['message' => 'contact not found'], 404);
         }
 
-        /* ── 3.  Persist the event & update aggregates ─────────────────── */
-        $eventEnum = CampaignEventType::tryFrom($eventName) ?? CampaignEventType::Other;
+        /* ── Persist the event & update aggregates ─────────────────── */
+        $eventEnum = match (true) {
+            ($event['event'] ?? null) === 'opened' => CampaignEventType::Open,
+            ($event['event'] ?? null) === 'clicked' => CampaignEventType::Click,
+            ($event['event'] ?? null) === 'complained' => CampaignEventType::Complaint,
+            // Mailgun keeps trying after a temporary failure, so only a permanent one is a bounce.
+            ($event['event'] ?? null) === 'failed' && ($event['severity'] ?? null) === 'permanent' => CampaignEventType::Bounce,
+            default => CampaignEventType::Other,
+        };
 
         $eventModel = $contact->events()->create([
             'type' => $eventEnum,
@@ -57,7 +55,8 @@ class WebhookController extends Controller
 
         match ($eventEnum) {
             CampaignEventType::Open => $contact->update([
-                'status' => CampaignContactStatus::Opened,
+                // A click says more than an open, so a later open does not replace it.
+                'status' => $contact->status === CampaignContactStatus::Clicked ? $contact->status : CampaignContactStatus::Opened,
                 'opened_at' => $eventModel->created_at,
             ]),
             CampaignEventType::Click => $contact->update([
@@ -74,5 +73,22 @@ class WebhookController extends Controller
         };
 
         return response()->json(['message' => 'ok']);
+    }
+
+    /** With no key set up, nothing can be checked, so everything is refused. */
+    private function isFromMailgun(Request $request): bool
+    {
+        $key = (string) (config('services.mailgun.signing_secret') ?: config('services.mailgun.secret'));
+        $sent = $request->input('signature');
+        if ($key === '' || ! is_array($sent)) {
+            return false;
+        }
+        foreach (['timestamp', 'token', 'signature'] as $part) {
+            if (! is_string($sent[$part] ?? null)) {
+                return false;
+            }
+        }
+
+        return hash_equals(hash_hmac('sha256', $sent['timestamp'].$sent['token'], $key), $sent['signature']);
     }
 }

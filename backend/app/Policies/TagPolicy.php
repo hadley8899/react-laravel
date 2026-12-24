@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Tag;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class TagPolicy
 {
@@ -20,16 +19,16 @@ class TagPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->can('update_customers');
     }
 
     public function update(User $user, Tag $tag): bool
     {
-        return $user->company_id === $tag->company_id;
+        return $user->can('update_customers') && $user->company_id === $tag->company_id;
     }
 
     public function delete(User $user, Tag $tag): bool
     {
-        return $user->company_id === $tag->company_id;
+        return $user->can('update_customers') && $user->company_id === $tag->company_id;
     }
 }

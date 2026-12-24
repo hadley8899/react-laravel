@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\McpUser;
+use App\Models\User;
+
 return [
 
     /*
@@ -44,6 +47,11 @@ return [
             'driver' => 'sanctum',
             'provider' => 'users',
         ],
+        // AI assistants only (Passport). Everything else uses Sanctum.
+        'mcp' => [
+            'driver' => 'passport',
+            'provider' => 'mcp_users',
+        ],
     ],
 
     /*
@@ -66,7 +74,11 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
+        ],
+        'mcp_users' => [
+            'driver' => 'eloquent',
+            'model' => McpUser::class,
         ],
 
         // 'users' => [

@@ -15,20 +15,19 @@ class VehicleMakeModelSeeder extends Seeder
     {
         $csvFile = database_path('data/vehicles_data.csv');
 
-        if (!file_exists($csvFile)) {
+        if (! file_exists($csvFile)) {
             Log::error("CSV file not found: $csvFile");
             $this->command->error("CSV file not found: $csvFile");
+
             return;
         }
 
-        if (!file_exists(database_path('data'))) {
+        if (! file_exists(database_path('data'))) {
             mkdir(database_path('data'), 0755, true);
         }
 
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        DB::table('vehicle_models')->truncate();
-        DB::table('vehicle_makes')->truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        DB::table('vehicle_models')->delete();
+        DB::table('vehicle_makes')->delete();
 
         $this->command->info('Importing vehicle makes and models...');
         $this->command->info('This may take a while...');
@@ -43,6 +42,7 @@ class VehicleMakeModelSeeder extends Seeder
             };
 
             $imported = 0;
+            DB::beginTransaction(); // One write at the end is far quicker than thousands
 
             while (($data = fgetcsv($handle, 0, ';')) !== false) {
                 if (count($data) < 2 || empty($data[$col('Make')]) || empty($data[$col('Model')])) {
@@ -54,12 +54,12 @@ class VehicleMakeModelSeeder extends Seeder
 
                 $makeKey = strtolower($make);
                 $modelKey = strtolower($model);
-                $pairKey = $makeKey . '|' . $modelKey;
+                $pairKey = $makeKey.'|'.$modelKey;
                 if (isset($makeModels[$pairKey])) {
                     continue;
                 }
 
-                if (!isset($makes[$make])) {
+                if (! isset($makes[$make])) {
                     $makeRecord = VehicleMake::query()->create(['name' => $make]);
                     $makes[$make] = $makeRecord->id;
                 }
@@ -73,16 +73,17 @@ class VehicleMakeModelSeeder extends Seeder
                         'engine_description' => $data[$col('Engine descriptor')] ?? null,
                         'drive' => $data[$col('Drive')] ?? null,
                         'engine_displacement' => $data[$col('Engine displacement')] ?? null,
-                        'cylinders' => is_numeric($data[$col('Cylinders')] ?? null) ? (int)$data[$col('Cylinders')] : null,
-                        'combined_mpg' => is_numeric($data[$col('Combined Mpg For Fuel Type1')] ?? null) ? (float)$data[$col('Combined Mpg For Fuel Type1')] : null,
+                        'cylinders' => is_numeric($data[$col('Cylinders')] ?? null) ? (int) $data[$col('Cylinders')] : null,
+                        'combined_mpg' => is_numeric($data[$col('Combined Mpg For Fuel Type1')] ?? null) ? (float) $data[$col('Combined Mpg For Fuel Type1')] : null,
                         'base_model' => isset($data[$col('baseModel')]) ? (strtolower($data[$col('baseModel')]) === 'yes' ? 1 : 0) : null,
                         'start_stop' => isset($data[$col('Start-Stop')]) ? (strtolower($data[$col('Start-Stop')]) === 'yes' ? 1 : 0) : null,
-                        'year' => is_numeric($data[$col('Year')] ?? null) ? (int)$data[$col('Year')] : null,
+                        'year' => is_numeric($data[$col('Year')] ?? null) ? (int) $data[$col('Year')] : null,
                         'transmission' => $data[$col('Transmission')] ?? null,
                     ]);
                 } catch (Throwable $th) {
-                    Log::error("Error inserting model '$model' for make '$make': " . $th->getMessage());
-                    $this->command->error("Error inserting model '$model' for make '$make': " . $th->getMessage());
+                    Log::error("Error inserting model '$model' for make '$make': ".$th->getMessage());
+                    $this->command->error("Error inserting model '$model' for make '$make': ".$th->getMessage());
+
                     continue;
                 }
 
@@ -94,11 +95,12 @@ class VehicleMakeModelSeeder extends Seeder
                 }
             }
 
+            DB::commit();
             fclose($handle);
 
             $this->command->info("Import completed! Imported $imported unique make-model combinations.");
         } else {
-            $this->command->error("Could not open the CSV file.");
+            $this->command->error('Could not open the CSV file.');
         }
     }
 }

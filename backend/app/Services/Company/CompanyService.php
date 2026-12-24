@@ -2,7 +2,4 @@
 
 namespace App\Services\Company;
 
-class CompanyService
-{
-
-}
+class CompanyService {}

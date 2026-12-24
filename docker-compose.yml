@@ -1,0 +1,81 @@
+# Every port can be changed from a .env file next to this one, so several projects can run at once.
+# The first start installs the PHP packages, makes backend/.env and its keys, and runs the migrations.
+x-php: &php
+  build:
+    context: ./backend
+    dockerfile: docker/Dockerfile
+  environment:
+    HOST_USER_ID: ${UID:-1000}
+    HOST_GROUP_ID: ${GID:-1000}
+  volumes:
+    - ./backend:/var/www/html
+
+services:
+  migrate:
+    <<: *php
+    command: php artisan migrate --force --no-interaction
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *php
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Restart this and the scheduler after changing code they run: they load it once.
+  worker:
+    <<: *php
+    command: php artisan queue:work database --queue=mail,default --sleep=1 --tries=3 --timeout=60
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work --no-interaction
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - ./backend:/var/www/html:ro
+      - ./backend/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: laravel
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: secret
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-3307}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      # Over TCP, as MySQL's first start answers on the socket before it is ready.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ularavel", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  memcached:
+    image: memcached:1.6-alpine
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
+volumes:
+  db_data:

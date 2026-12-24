@@ -30,7 +30,7 @@ class CustomerController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        $perPage = (int)request()->get('per_page', 10);
+        $perPage = $this->perPage(10);
         $search = request()->get('search');
 
         $showInactive = true;
@@ -80,6 +80,7 @@ class CustomerController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $customer = CustomerUpdateService::updateCustomer($customer, $request->validated());
+
         return new CustomerResource($customer->fresh());
     }
 
@@ -96,13 +97,9 @@ class CustomerController extends Controller
         return response()->json(null, 204);
     }
 
-    /**
-     * @param Request $request
-     * @return JsonResponse
-     */
     public function countByTags(Request $request): JsonResponse
     {
-        $tags = $request->get('tags');
+        $tags = $request->validate(['tags' => ['present', 'array'], 'tags.*' => ['uuid']])['tags'];
 
         // Get count of customers by the provided tags
         $count = CustomerListService::countCustomersByTags(Auth::user()->company->id, $tags);

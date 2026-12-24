@@ -27,14 +27,14 @@ class UpdateVehicleRequest extends FormRequest
                         ->where('uuid', $value)
                         ->where('company_id', auth()->user()->company_id)
                         ->exists();
-                    if (!$sameCompany) {
+                    if (! $sameCompany) {
                         $fail('Customer does not belong to your company.');
                     }
                 },
             ],
             'make' => ['sometimes', 'required', 'string', 'max:100'],
             'model' => ['sometimes', 'required', 'string', 'max:100'],
-            'year' => ['sometimes', 'nullable', 'digits:4', 'integer', 'min:1900', 'max:' . date('Y')],
+            'year' => ['sometimes', 'nullable', 'digits:4', 'integer', 'min:1900', 'max:'.date('Y')],
             'registration' => [
                 'sometimes', 'required', 'string', 'max:20',
                 Rule::unique('vehicles', 'registration')

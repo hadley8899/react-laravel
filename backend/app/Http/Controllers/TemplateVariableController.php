@@ -17,7 +17,7 @@ class TemplateVariableController extends Controller
 
         /* ---------- 1. Company variables ---------- */
         $companyVars = collect(Company::specialVariableDefinitions())
-            ->map(fn($def) => [
+            ->map(fn ($def) => [
                 'friendly_name' => $def['friendly_name'],
                 'key' => $def['key'],
                 'type' => $def['type'],
@@ -27,7 +27,7 @@ class TemplateVariableController extends Controller
                 $company->variables()
                     ->orderBy('key')
                     ->get()
-                    ->map(fn($v) => [
+                    ->map(fn ($v) => [
                         'friendly_name' => $v->friendly_name,
                         'key' => $v->key,
                         'type' => $v->type,
@@ -37,7 +37,7 @@ class TemplateVariableController extends Controller
 
         /* ---------- 2. Customer variables ---------- */
         $customerBuiltIns = collect(Customer::specialVariableDefinitions())
-            ->map(fn($def) => [
+            ->map(fn ($def) => [
                 'friendly_name' => $def['friendly_name'],
                 'key' => $def['key'],
                 'type' => $def['type'],
@@ -47,9 +47,9 @@ class TemplateVariableController extends Controller
         $customerCustoms = $company->contactCustomVariables()
             ->orderBy('key')
             ->get()
-            ->map(fn($v) => [
+            ->map(fn ($v) => [
                 'friendly_name' => $v->friendly_name,
-                'key' => 'CUSTOMER.' . $v->key,
+                'key' => 'CUSTOMER.'.$v->key,
                 'type' => $v->type,
                 'scope' => 'customer',
             ]);

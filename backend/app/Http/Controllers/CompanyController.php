@@ -33,7 +33,7 @@ class CompanyController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        return CompanyResource::collection(CompanyListService::listCompanies());
+        return CompanyResource::collection(CompanyListService::listCompanies(Auth::user()));
     }
 
     /**
@@ -59,7 +59,7 @@ class CompanyController extends Controller
     {
         $company = Auth::user()->company;
 
-        if (!$company) {
+        if (! $company) {
             return response()->json(['message' => 'Company not found for the user.'], 404);
         }
 
@@ -75,7 +75,7 @@ class CompanyController extends Controller
         $settingsData = $request->validated();
 
         // Handle nullable reminder timing if reminders are off
-        if (isset($settingsData['send_appointment_reminders']) && !$settingsData['send_appointment_reminders']) {
+        if (isset($settingsData['send_appointment_reminders']) && ! $settingsData['send_appointment_reminders']) {
             $settingsData['appointment_reminder_timing'] = false;
         }
 
@@ -94,7 +94,7 @@ class CompanyController extends Controller
 
         // Restrict plan fields to users with permission
         $planFields = ['plan', 'status', 'trial_ends_at', 'active_until'];
-        if (!Auth::user()->can('update_company_plan_settings')) {
+        if (! Auth::user()->can('update_company_plan_settings')) {
             foreach ($planFields as $field) {
                 unset($validated[$field]);
             }
@@ -110,6 +110,7 @@ class CompanyController extends Controller
         $validated = $request->validated();
 
         $company->update($validated);
+
         return new CompanyResource($company->fresh());
     }
 
@@ -119,6 +120,7 @@ class CompanyController extends Controller
     public function destroy(Company $company): JsonResponse
     {
         CompanyDestroyService::destroyCompany($company);
+
         return response()->json(null, 204);
     }
 
@@ -126,7 +128,7 @@ class CompanyController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        if (!$user->can('switch_companies')) {
+        if (! $user->can('switch_companies')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -152,6 +154,6 @@ class CompanyController extends Controller
         $company->setup_complete = true;
         $company->save();
 
-        return response()->json(['company' => $company->fresh()]);
+        return response()->json(['company' => new CompanyResource($company->fresh())]);
     }
 }

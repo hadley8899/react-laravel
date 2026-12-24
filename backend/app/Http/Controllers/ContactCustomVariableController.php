@@ -41,9 +41,8 @@ class ContactCustomVariableController extends Controller
 
     public function update(
         UpdateContactCustomVariableRequest $request,
-        ContactCustomVariable              $customVariable
-    ): ContactCustomVariableResource
-    {
+        ContactCustomVariable $customVariable
+    ): ContactCustomVariableResource {
         $this->authorizeCompany($customVariable);
 
         $customVariable->update($request->validated());

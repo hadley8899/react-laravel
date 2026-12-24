@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -33,12 +34,12 @@ return new class extends Migration {
 
             $table->string('industry')->nullable();
 
-            $table->enum('plan', ['Free','Pro','Enterprise'])->default('Free');
+            $table->enum('plan', ['Free', 'Pro', 'Enterprise'])->default('Free');
             $table->timestamp('trial_ends_at')->nullable();
             $table->timestamp('active_until')->nullable();
 
             $table->string('locale', 5)->nullable();
-            $table->enum('default_units', ['metric','imperial'])->default('metric');
+            $table->enum('default_units', ['metric', 'imperial'])->default('metric');
 
             $table->text('billing_address')->nullable();
             $table->text('notes')->nullable();
@@ -54,7 +55,7 @@ return new class extends Migration {
 
             $table->string('invoice_prefix')->default('INV-');
             $table->unsignedBigInteger('next_invoice_number')->default(1);
-            $table->enum('default_payment_terms', ['DueOnReceipt','Net7','Net15','Net30'])->default('Net15');
+            $table->enum('default_payment_terms', ['DueOnReceipt', 'Net7', 'Net15', 'Net30'])->default('Net15');
             $table->text('invoice_footer_notes')->nullable();
 
             $table->softDeletes();

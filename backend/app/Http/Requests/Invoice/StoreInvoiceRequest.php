@@ -28,7 +28,7 @@ class StoreInvoiceRequest extends FormRequest
                 'required',
                 'string',
                 'max:50',
-                'unique:invoices,invoice_number,NULL,id,company_id,' . Auth::user()->company_id,
+                'unique:invoices,invoice_number,NULL,id,company_id,'.Auth::user()->company_id,
             ],
             'issue_date' => ['required', 'date'],
             'due_date' => ['required', 'date', 'after_or_equal:issue_date'],

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Random\RandomException;
 
 class Company extends Model
@@ -58,6 +59,9 @@ class Company extends Model
     ];
 
     protected $casts = [
+        'setup_complete' => 'boolean',
+        'trial_ends_at' => 'datetime',
+        'active_until' => 'datetime',
         'enable_online_booking' => 'boolean',
         'send_appointment_reminders' => 'boolean',
         'default_appointment_duration' => 'integer',
@@ -70,8 +74,6 @@ class Company extends Model
      *
      * This method is called when the model is booting, and it's a great
      * place to register model event listeners.
-     *
-     * @return void
      */
     protected static function booted(): void
     {
@@ -88,7 +90,7 @@ class Company extends Model
 
             if (empty($company->slug)) {
                 // Generate a slug from the company name.
-                $company->slug = str($company->name)->slug();
+                $company->slug = self::uniqueSlug($company->name);
             }
         });
     }
@@ -99,15 +101,15 @@ class Company extends Model
      * It creates a code based on the company name and a random number,
      * ensuring the generated code does not already exist in the database.
      *
-     * @param string $name The name of the company.
-     * @return string
+     * @param  string  $name  The name of the company.
+     *
      * @throws RandomException
      */
     private static function generateUniqueCompanyCode(string $name): string
     {
         // Take the first 3 characters of the name, make them uppercase.
         // Fallback to 'CMP' if the name is empty.
-        $prefix = strtoupper(substr($name, 0, 3));
+        $prefix = strtoupper(substr(Str::slug($name, ''), 0, 3));
         if (empty($prefix)) {
             $prefix = 'CMP';
         }
@@ -116,63 +118,58 @@ class Company extends Model
         do {
             // Generate a random 6-digit number.
             $randomNumber = random_int(100000, 999999);
-            $code = $prefix . '-' . $randomNumber;
+            $code = $prefix.'-'.$randomNumber;
         } while (self::query()->where('company_code', $code)->exists());
 
         return $code;
     }
 
-    /**
-     * @return string|null
-     */
+    private static function uniqueSlug(string $name): string
+    {
+        $slug = Str::slug($name) ?: 'company';
+        $try = $slug;
+        while (self::withTrashed()->where('slug', $try)->exists()) {
+            $try = $slug.'-'.Str::lower(Str::random(5));
+        }
+
+        return $try;
+    }
+
     public function getLogoUrlAttribute(): ?string
     {
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
-    /**
-     * @return HasMany
-     */
+    public function trialEnded(): bool
+    {
+        return $this->plan === 'Free' && $this->trial_ends_at?->isPast() === true;
+    }
+
     public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
     }
 
-    /**
-     * @return HasMany
-     */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    /**
-     * @return HasMany
-     */
     public function variables(): HasMany
     {
         return $this->hasMany(CompanyVariable::class);
     }
 
-    /**
-     * @return HasMany
-     */
     public function sendingDomains(): HasMany
     {
         return $this->hasMany(SendingDomain::class);
     }
 
-    /**
-     * @return HasMany
-     */
     public function fromAddresses(): HasMany
     {
         return $this->hasMany(FromAddress::class);
     }
 
-    /**
-     * @return HasMany
-     */
     public function campaigns(): HasMany
     {
         return $this->hasMany(Campaign::class);

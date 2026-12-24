@@ -11,6 +11,7 @@ class CustomerImportFailure extends Model
     use HasFactory;
 
     protected $fillable = ['customer_import_id', 'row_number', 'row_data', 'error'];
+
     protected $casts = ['row_data' => 'array'];
 
     public function import(): BelongsTo

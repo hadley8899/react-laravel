@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Company>
+ * @extends Factory<Company>
  */
 class CompanyFactory extends Factory
 {
@@ -28,12 +28,12 @@ class CompanyFactory extends Factory
         return [
             'uuid' => (string) Str::uuid(),
             'name' => $this->faker->company,
-            'slug' => $this->faker->slug,
+            'slug' => $this->faker->unique()->slug,
             'address' => $this->faker->address,
             'phone' => $this->faker->phoneNumber,
             'email' => $this->faker->unique()->companyEmail,
             'website' => $this->faker->url,
-            'status' => $this->faker->randomElement(['Active', 'Inactive', 'Pending']),
+            'status' => 'Active',
         ];
     }
 }

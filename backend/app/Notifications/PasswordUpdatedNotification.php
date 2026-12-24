@@ -28,9 +28,9 @@ class PasswordUpdatedNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Password Successfully Updated')
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line('Your password has been successfully updated.')
             ->line('If you did not make this change, please contact us immediately.')
-            ->salutation('Regards, ' . config('app.name'));
+            ->salutation('Regards, '.config('app.name'));
     }
 }

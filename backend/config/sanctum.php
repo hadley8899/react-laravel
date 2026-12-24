@@ -1,6 +1,8 @@
 <?php
 
-use Laravel\Sanctum\Sanctum;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 
 return [
 
@@ -15,12 +17,7 @@ return [
     |
     */
 
-//    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-//        '%s%s',
-//        'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
-//        Sanctum::currentApplicationUrlWithPort()
-//    ))),
-
+    // Everyone signs in with a bearer token, so no site gets cookie sessions.
     'stateful' => [],
 
     /*
@@ -35,7 +32,8 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Empty, so a browser signed in on the assistant approval page is not signed in to the API too.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------
@@ -77,9 +75,9 @@ return [
     */
 
     'middleware' => [
-        'authenticate_session' => Laravel\Sanctum\Http\Middleware\AuthenticateSession::class,
-        'encrypt_cookies' => Illuminate\Cookie\Middleware\EncryptCookies::class,
-        'validate_csrf_token' => App\Http\Middleware\VerifyCsrfToken::class,
+        'authenticate_session' => AuthenticateSession::class,
+        'encrypt_cookies' => EncryptCookies::class,
+        'validate_csrf_token' => ValidateCsrfToken::class,
     ],
 
 ];

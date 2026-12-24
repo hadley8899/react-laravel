@@ -21,15 +21,16 @@ class MailgunTestCommand extends Command
         $secret = config('services.mailgun.secret');
         $endpoint = config('services.mailgun.endpoint', 'api.eu.mailgun.net');
 
-        if (!$domain || !$secret || !$endpoint) {
+        if (! $domain || ! $secret || ! $endpoint) {
             $this->error('Mailgun credentials are missing. Check .env.');
+
             return self::FAILURE;
         }
 
         $mg = Mailgun::create($secret, $endpoint);
 
         $params = [
-            'from' => config('mail.from.name') . ' <' . config('mail.from.address') . '>',
+            'from' => config('mail.from.name').' <'.config('mail.from.address').'>',
             'to' => $this->argument('to'),
             'subject' => $this->option('subject'),
             'text' => $this->option('message'),
@@ -40,11 +41,12 @@ class MailgunTestCommand extends Command
             $response = $mg->messages()->send($domain, $params);
 
             // The API returns something like <20250704123456.1234567890@mailgun.org>
-            $this->info('✔ Sent! Message-ID: ' . $response->getId());
+            $this->info('✔ Sent! Message-ID: '.$response->getId());
 
             return self::SUCCESS;
         } catch (Throwable $e) {
-            $this->error('✖ Failed: ' . $e->getMessage());
+            $this->error('✖ Failed: '.$e->getMessage());
+
             return self::FAILURE;
         }
     }

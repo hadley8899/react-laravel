@@ -26,7 +26,7 @@ class CustomerResource extends JsonResource
             'tags' => TagResource::collection($this->tags),
             'custom_variables' => $this->customVariableValues
                 ->loadMissing('variable:id,uuid,key,friendly_name')      // eager – 1 query
-                ->mapWithKeys(fn($row) => [
+                ->mapWithKeys(fn ($row) => [
                     $row->variable->uuid => $row->value,                 // uuid => value
                 ]),
             'created_at' => $this->created_at->toDateTimeString(),

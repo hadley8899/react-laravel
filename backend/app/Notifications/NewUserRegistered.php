@@ -15,23 +15,19 @@ class NewUserRegistered extends Notification implements ShouldQueue
 
     /**
      * The newly registered user instance.
-     *
-     * @var User
      */
     public User $newUser;
 
     /**
      * The company the user registered for.
-     *
-     * @var Company
      */
     public Company $company;
 
     /**
      * Create a new notification instance.
      *
-     * @param User $newUser The user who has just registered.
-     * @param Company $company The company they belong to.
+     * @param  User  $newUser  The user who has just registered.
+     * @param  Company  $company  The company they belong to.
      */
     public function __construct(User $newUser, Company $company)
     {
@@ -56,19 +52,19 @@ class NewUserRegistered extends Notification implements ShouldQueue
     /**
      * Get the mail representation of the notification.
      *
-     * @param object $notifiable The user receiving the notification (Admin/Manager).
-     * @return MailMessage
+     * @param  object  $notifiable  The user receiving the notification (Admin/Manager).
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendURL = env('FRONTEND_URL', 'http://localhost:5173');
+        $frontendURL = config('app.frontend_url');
+
         return (new MailMessage)
             ->subject('New User Registration Requires Approval')
-            ->greeting('Hello ' . $notifiable->name . ',')
-            ->line('A new user has registered for your company, ' . $this->company->name . ', and requires your approval.')
-            ->line('User Name: ' . $this->newUser->name)
-            ->line('User Email: ' . $this->newUser->email)
-            ->action('View Users', url($frontendURL . 'user-management'))
+            ->greeting('Hello '.$notifiable->name.',')
+            ->line('A new user has registered for your company, '.$this->company->name.', and requires your approval.')
+            ->line('User Name: '.$this->newUser->name)
+            ->line('User Email: '.$this->newUser->email)
+            ->action('View Users', url($frontendURL.'/user-management'))
             ->line('Please review their registration and approve or deny their account.');
     }
 
@@ -77,18 +73,19 @@ class NewUserRegistered extends Notification implements ShouldQueue
      *
      * This data will be stored as JSON in the 'data' column of the notifications table.
      *
-     * @param object $notifiable The user receiving the notification.
+     * @param  object  $notifiable  The user receiving the notification.
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
-        $frontendUrl = env('FRONTEND_URL', 'http://localhost:5173');
+        $frontendUrl = config('app.frontend_url');
+
         return [
             'new_user_id' => $this->newUser->id,
             'new_user_name' => $this->newUser->name,
             'company_name' => $this->company->name,
             'message' => "User '{$this->newUser->name}' has registered and requires approval.",
-            'link' => $frontendUrl . '/user-management',
+            'link' => $frontendUrl.'/user-management',
         ];
     }
 }

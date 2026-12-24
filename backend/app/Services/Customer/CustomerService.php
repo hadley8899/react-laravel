@@ -10,7 +10,7 @@ class CustomerService
 {
     public static function syncCustomVariables(Customer $customer, array $kv): void
     {
-        if (!$kv) {
+        if (! $kv) {
             return;
         }
 
@@ -22,7 +22,9 @@ class CustomerService
 
         DB::transaction(function () use ($customer, $kv, $definitions) {
             foreach ($kv as $uuid => $value) {
-                if (!isset($definitions[$uuid])) continue; // ignore invalid uuid
+                if (! isset($definitions[$uuid])) {
+                    continue;
+                } // ignore invalid uuid
                 ContactCustomVariableValue::updateOrCreate(
                     [
                         'customer_id' => $customer->id,

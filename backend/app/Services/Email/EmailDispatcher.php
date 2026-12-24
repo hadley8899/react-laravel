@@ -3,8 +3,8 @@
 namespace App\Services\Email;
 
 use Illuminate\Mail\Message;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Mailgun\Mailgun;
 use Throwable;
 
@@ -20,13 +20,14 @@ class EmailDispatcher
      *          reply_to:string|null,
      *          meta:array<string,string>
      *        } $payload
-     * @return string|null   provider message-id if available
+     * @return string|null provider message-id if available
+     *
      * @throws Throwable
      */
     public function send(array $payload): ?string
     {
         try {
-            $useMailgun = app()->environment(['production', 'staging']) && config('mail.mailer') === 'mailgun';
+            $useMailgun = app()->environment(['production', 'staging']) && config('mail.default') === 'mailgun';
 
             if ($useMailgun) {
                 $mg = Mailgun::create(
@@ -37,12 +38,12 @@ class EmailDispatcher
                 $resp = $mg->messages()->send(
                     config('services.mailgun.domain'),
                     [
-                        'from'        => $payload['from'],
-                        'to'          => $payload['to'],
-                        'subject'     => $payload['subject'],
-                        'html'        => $payload['html'],
-                        'text'        => $payload['text'],
-                        'h:Reply-To'  => $payload['reply_to'],
+                        'from' => $payload['from'],
+                        'to' => $payload['to'],
+                        'subject' => $payload['subject'],
+                        'html' => $payload['html'],
+                        'text' => $payload['text'],
+                        'h:Reply-To' => $payload['reply_to'],
                     ] + $payload['meta']
                 );
 

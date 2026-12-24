@@ -25,23 +25,6 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
-        $emailVerifiedAt = now();
-        if (fake()->boolean(20)) {
-            // 20% chance of having an unverified email
-            $emailVerifiedAt = null;
-        }
-
-        // Random status
-        $status = fake()->randomElement(['active', 'pending', 'invited', 'rejected']);
-
-        if ($status === 'invited') {
-            // If the status is 'invited', set email_verified_at to null
-            $emailVerifiedAt = null;
-            $inviteToken = User::createInvitationToken();
-        }
-
-        $preferredTheme = fake()->randomElement(['light', 'dark', 'system']);
-
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
@@ -50,9 +33,9 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'company_id' => Company::factory(),
             'avatar_path' => null,
-            'status' => $status,
-            'invitation_token' => $inviteToken ?? null,
-            'preferred_theme' => $preferredTheme,
+            'status' => 'active',
+            'invitation_token' => null,
+            'preferred_theme' => 'system',
         ];
     }
 
@@ -61,8 +44,18 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** Someone who has been invited and has not chosen a password yet. */
+    public function invited(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => 'invited',
+            'email_verified_at' => null,
+            'invitation_token' => User::createInvitationToken(),
         ]);
     }
 }

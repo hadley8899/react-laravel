@@ -10,97 +10,58 @@ use App\Models\Company;
 use App\Models\User;
 use App\Notifications\NewUserRegistered;
 use App\Notifications\PasswordUpdatedNotification;
-use Carbon\Carbon;
-use Exception;
+use App\Services\Auth\SignInService;
+use App\Services\Auth\UserSessionService;
+use Database\Seeders\CompanyVariableSeeder;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
+use Laravel\Sanctum\PersonalAccessToken;
+use Spatie\Permission\Models\Role;
 
 class AuthController
 {
     /**
      * @throws ValidationException
      */
-    public function login(LoginRequest $request): JsonResponse
+    public function login(LoginRequest $request, SignInService $signIn): JsonResponse
     {
-        // If the user
-        if (Auth::attempt($request->only('email', 'password'))) {
-            // User must be verified
-            $user = User::query()
-                ->where('email', $request->email)
-                ->whereNotNull('email_verified_at')
-                ->where('status', 'active')
-                ->with(['company', 'roles'])
-                ->first();
+        $user = $signIn->attempt($request->validated('email'), $request->validated('password'), $request->validated('code'));
 
-            if (!$user) {
-                throw ValidationException::withMessages([
-                    'email' => ['Your account is not active or not verified.'],
-                ]);
-            }
-
-            // Check if the user's company is active
-            if ($user->company->status !== 'Active') {
-                throw ValidationException::withMessages([
-                    'company' => ['Your company account is not active. Please contact support.'],
-                ]);
-            }
-
-            if ($user->company->plan === 'Free' && $user->company->trial_ends_at && $user->company->trial_ends_at < Carbon::now()) {
-                throw ValidationException::withMessages([
-                    'company' => ['Your company has exceeded the trial period. Please upgrade your plan.'],
-                ]);
-            }
-
-            // Revoke previous tokens if you want
-            $user->tokens()->delete();
-
-            $token = $user->createToken('auth-token')->plainTextToken;
-
-            // Update last login timestamp
-            $user->update(['last_login_at' => Carbon::now()->toDateTimeString()]);
-
-            // Record login activity
-            $user->loginActivity()->create([
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->header('User-Agent'),
-                'success' => 'success',
-            ]);
-
-            return response()->json([
-                'user' => new UserResource($user),
-                'token' => $token,
-            ]);
+        if ($user === null) {
+            return response()->json(['requires_two_factor' => true])->header('Cache-Control', 'no-store');
         }
 
-        $user = User::query()->where('email', $request->email)->first();
-        if ($user) {
-            // Record failed login attempt
-            $user->loginActivity()->create([
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->header('User-Agent'),
-                'success' => 'failed',
-            ]);
-        }
+        $user->load(['company', 'roles']);
 
-        throw ValidationException::withMessages([
-            'email' => ['The provided credentials are incorrect.'],
-        ]);
+        return response()->json([
+            'user' => new UserResource($user),
+            'token' => $user->createToken(UserSessionService::SESSION_TOKEN)->plainTextToken,
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $currentToken = $user?->currentAccessToken();
+
+        if ($currentToken instanceof PersonalAccessToken) {
+            $currentToken->delete();
+        } elseif ($user && $request->bearerToken()) {
+            $bearerToken = PersonalAccessToken::findToken($request->bearerToken());
+
+            if ($bearerToken?->tokenable?->is($user)) {
+                $bearerToken->delete();
+            }
+        }
 
         return response()->json(['message' => 'Logged out successfully']);
     }
@@ -109,10 +70,7 @@ class AuthController
     {
         return DB::transaction(static function () use ($request) {
             if ($request->filled('company_code')) {
-                $company = Company::query()
-                    ->where('company_code', $request->company_code)
-                    ->firstOrFail();
-
+                $company = Company::query()->where('company_code', $request->company_code)->firstOrFail();
                 $userStatus = 'pending';
                 $userRole = 'User';
             } else {
@@ -120,24 +78,25 @@ class AuthController
                     'name' => $request->company_name,
                     'email' => $request->email,
                     'setup_complete' => false,
+                    // For a free trial, set 'trial_ends_at' here. AccountAccess refuses sign-in once it has passed.
                 ]);
                 $userStatus = 'active';
                 $userRole = 'Admin';
+                (new CompanyVariableSeeder($company->id))->run();
             }
-
+            Role::findOrCreate($userRole);
             $user = User::query()->create([
                 'name' => $request->name,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'company_id' => $company->id,
                 'status' => $userStatus,
-            ])->assignRole($userRole);
-
+            ]);
+            $user->assignRole($userRole);
             if ($userStatus === 'pending') {
-                $admins = $company->users()->role(['Admin', 'Manager', 'Owner'])->get();
+                $admins = $company->users()->permission('manage_users')->where('status', 'active')->get();
                 Notification::send($admins, new NewUserRegistered($user, $company));
             }
-
             event(new Registered($user));
 
             return response()->json([
@@ -156,51 +115,40 @@ class AuthController
         $id = $request->route('id');
         $hash = $request->route('hash');
 
-        $user = User::query()->findOrFail($id);
+        $user = User::query()->find($id);
+        $frontendUrl = config('app.frontend_url');
 
-        if ($user === null) {
-            return redirect(env('FRONTEND_URL') . '?verified=0');
+        // The hash alone could be worked out by anyone who knows the address, so the link's signature counts too.
+        if ($user === null || ! $request->hasValidSignature()) {
+            return redirect($frontendUrl.'/login?verified='.($user?->hasVerifiedEmail() ? '1' : '0'));
         }
 
         if ($user->hasVerifiedEmail()) {
-            return redirect(env('FRONTEND_URL') . '?verified=1');
+            return redirect($frontendUrl.'/login?verified=1');
         }
 
         // Make sure the hash is valid
-        if (!hash_equals((string)$hash, sha1($user->getEmailForVerification()))) {
-            return redirect(env('FRONTEND_URL') . '?verified=0');
+        if (! hash_equals((string) $hash, sha1($user->getEmailForVerification()))) {
+            return redirect($frontendUrl.'/login?verified=0');
         }
 
         if ($user->markEmailAsVerified()) {
-            return redirect(env('FRONTEND_URL') . '?verified=1');
+            return redirect($frontendUrl.'/login?verified=1');
         }
 
-        return redirect(env('FRONTEND_URL') . '?verified=0');
+        return redirect($frontendUrl.'/login?verified=0');
     }
 
-    /**
-     * @throws ValidationException
-     */
     public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate([
             'email' => 'required|email',
         ]);
 
-        // Send the password reset link
-        $user = User::query()->where('email', $request->email)->first();
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => ['No user found with this email address.'],
-            ]);
-        }
+        // The answer is the same for an unknown address, so this cannot be used to find out who has an account.
+        Password::broker()->sendResetLink($request->only('email'));
 
-        // Create the password reset token
-        $token = app('auth.password.broker')->createToken($user);
-        // Send the email
-        $user->sendPasswordResetNotification($token);
-
-        return response()->json(['message' => 'Password reset link sent to your email.']);
+        return response()->json(['message' => 'If that address has an account, we have emailed it a link.']);
     }
 
     public function resetPassword(Request $request): JsonResponse
@@ -208,7 +156,7 @@ class AuthController
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'password' => 'required|min:8|confirmed',
+            'password' => ['required', 'string', PasswordRule::default(), 'confirmed'],
         ]);
 
         $status = Password::reset(
@@ -218,8 +166,10 @@ class AuthController
                     'password' => Hash::make($password),
                 ])->save();
 
+                app(UserSessionService::class)->endAll($user);
+
                 // Send password updated notification
-                $user->notify(new PasswordUpdatedNotification());
+                $user->notify(new PasswordUpdatedNotification);
 
                 event(new PasswordReset($user));
             }
@@ -244,12 +194,8 @@ class AuthController
             'email_verified_at' => now(),              // save a click
         ])->save();
 
-        // If you’d like to auto-login on success, just create a token here:
-        // $token = $user->createToken('auth')->plainTextToken;
-
         return response()->json([
             'message' => 'Invitation accepted – you can sign in now.',
-            // 'token' => $token,           // uncomment if auto-logging-in
         ]);
     }
 }

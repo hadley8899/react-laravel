@@ -14,7 +14,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('manage_users');
+        return $user->can('manage_users');
     }
 
     /**
@@ -22,7 +22,7 @@ class UserPolicy
      */
     public function view(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage_users') && $user->company_id === $model->company_id;
+        return $this->manages($user, $model);
     }
 
     /**
@@ -30,7 +30,7 @@ class UserPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage_users');
+        return $user->can('manage_users');
     }
 
     /**
@@ -38,7 +38,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage_users') && $user->company_id === $model->company_id;
+        return $this->manages($user, $model);
     }
 
     /**
@@ -46,7 +46,7 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage_users') && $user->company_id === $model->company_id;
+        return $this->manages($user, $model);
     }
 
     /**
@@ -54,7 +54,7 @@ class UserPolicy
      */
     public function viewRoles(User $user): bool
     {
-        return $user->hasPermissionTo('manage_users');
+        return $user->can('manage_users');
     }
 
     /**
@@ -62,7 +62,7 @@ class UserPolicy
      */
     public function viewPermissions(User $user): bool
     {
-        return $user->hasPermissionTo('manage_users');
+        return $user->can('manage_users');
     }
 
     /**
@@ -70,7 +70,7 @@ class UserPolicy
      */
     public function assignRoles(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage_users') && $user->company_id === $model->company_id;
+        return $this->manages($user, $model);
     }
 
     /**
@@ -78,8 +78,16 @@ class UserPolicy
      */
     public function assignPermissions(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage_users') && $user->company_id === $model->company_id;
+        return $this->manages($user, $model);
     }
 
-
+    /**
+     * Super Admins skip policies (Gate::before), so nobody reaching this may manage one.
+     */
+    private function manages(User $user, User $model): bool
+    {
+        return $user->can('manage_users')
+            && $user->company_id === $model->company_id
+            && ! $model->hasRole(User::ROLE_SUPER_ADMIN);
+    }
 }

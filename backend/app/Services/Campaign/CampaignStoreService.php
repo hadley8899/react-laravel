@@ -14,48 +14,28 @@ use App\Models\Tag;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CampaignStoreService extends CampaignService
 {
-    private array $errors = [];
-
-    public function addError(string $error): void
-    {
-        $this->errors[] = $error;
-    }
-
-    public function getErrors()
-    {
-        return $this->errors;
-    }
-
     /**
-     * @param string $templateUuId
-     * @param array $tagUuIds
-     * @param string $fromAddressUuid
-     * @param string $subject
-     * @param string $preheaderText
-     * @param string|null $replyTo
-     * @param string|null $scheduledAtInput
-     * @return Campaign|null
+     * @throws ValidationException
      */
     public function storeCampaign(
-        string  $templateUuId,
-        array   $tagUuIds,
-        string  $fromAddressUuid,
-        string  $subject,
-        string  $preheaderText,
+        string $templateUuId,
+        array $tagUuIds,
+        string $fromAddressUuid,
+        string $subject,
+        string $preheaderText,
         ?string $replyTo,
         ?string $scheduledAtInput
-    ): ?Campaign
-    {
+    ): Campaign {
         $company = Auth::user()->company;
-        $template = EmailTemplate::query()->where('uuid', '=', $templateUuId)->firstOrFail();
+        $template = EmailTemplate::query()->where('company_id', $company->id)->where('uuid', $templateUuId)->firstOrFail();
 
-        $tagIds = Tag::query()->whereIn('uuid', $tagUuIds)->pluck('id');
+        $tagIds = Tag::query()->where('company_id', $company->id)->whereIn('uuid', $tagUuIds)->pluck('id');
         if ($tagIds->isEmpty()) {
-            $this->addError('No valid tags provided.');
-            return null;
+            throw ValidationException::withMessages(['tag_uuids' => ['Choose at least one tag.']]);
         }
 
         $from = FromAddress::query()->where('uuid', $fromAddressUuid)
@@ -95,10 +75,11 @@ class CampaignStoreService extends CampaignService
 
             /* snapshot of recipients */
             $customerIds = Customer::query()->where('company_id', $company->id)
-                ->whereHas('tags', fn($q) => $q->whereIn('tags.id', $tagIds))
+                ->emailable()
+                ->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $tagIds))
                 ->pluck('customers.id');
 
-            $payload = $customerIds->map(fn($cid) => [
+            $payload = $customerIds->map(fn ($cid) => [
                 'uuid' => CampaignContact::generateUuid(),
                 'campaign_id' => $campaign->id,
                 'customer_id' => $cid,
@@ -107,13 +88,15 @@ class CampaignStoreService extends CampaignService
                 'updated_at' => Carbon::now(),
             ])->all();
 
-            CampaignContact::query()->insert($payload);
+            foreach (array_chunk($payload, 500) as $rows) {
+                CampaignContact::query()->insert($rows);
+            }
 
             return $campaign;
         });
 
         /* ---------- enqueue immediately if not future ---------- */
-        if (is_null($campaign->scheduled_at) || !$campaign->scheduled_at->isFuture()) {
+        if (is_null($campaign->scheduled_at) || ! $campaign->scheduled_at->isFuture()) {
             SendCampaignJob::dispatch($campaign)->onQueue('mail');
         }
 

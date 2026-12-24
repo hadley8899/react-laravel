@@ -19,9 +19,9 @@ class CampaignController extends Controller
     {
         $company = $request->user()->company;
 
-        $perPage = (int) $request->input('per_page', 15);
-        $status  = $request->filled('status') ? $request->string('status') : null;
-        $search  = $request->filled('search') ? trim($request->string('search')) : null;
+        $perPage = $this->perPage();
+        $status = $request->filled('status') ? $request->string('status') : null;
+        $search = $request->filled('search') ? trim($request->string('search')) : null;
 
         $campaignListQuery = CampaignListService::listCampaigns(
             $company,
@@ -53,7 +53,7 @@ class CampaignController extends Controller
         $preheaderText = $request->string('preheader_text', '');
         $replyTo = $request->string('reply_to', '');
 
-        $campaignStoreService = new CampaignStoreService();
+        $campaignStoreService = new CampaignStoreService;
         $campaign = $campaignStoreService->storeCampaign(
             $templateUuId,
             $tagUuIds,

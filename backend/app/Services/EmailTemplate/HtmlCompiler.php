@@ -16,7 +16,7 @@ class HtmlCompiler
     {
         try {
             // --- 1. Inline CSS ---
-            $cssToInlineStyles = new CssToInlineStyles();
+            $cssToInlineStyles = new CssToInlineStyles;
             $html = $cssToInlineStyles->convert($html);
         } catch (Exception $e) {
             // Just fall back to the original HTML if inlining fails

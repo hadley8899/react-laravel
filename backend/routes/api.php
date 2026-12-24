@@ -6,6 +6,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyUserManagementController;
 use App\Http\Controllers\CompanyVariableController;
+use App\Http\Controllers\ConnectedAssistantController;
 use App\Http\Controllers\ContactCustomVariableController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerImportController;
@@ -20,18 +21,22 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SendingDomainController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TemplateVariableController;
+use App\Http\Controllers\TokenController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleMakeModelController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'register']);
-Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware(['throttle:6,1'])->name('verification.verify');
-Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.reset');
-Route::post('/accept-invitation', [AuthController::class, 'acceptInvitation'])->name('invitations.accept');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.email');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
+    Route::post('/accept-invitation', [AuthController::class, 'acceptInvitation'])->name('invitations.accept');
+});
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware('throttle:6,1')->name('verification.verify');
 
 /* Mailgun webhooks do NOT require auth; Mailgun cannot send a token. */
 Route::post('/webhooks/mailgun', [WebhookController::class, 'handle']);
@@ -41,14 +46,25 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [UserController::class, 'user']);
 
+    Route::prefix('/user/two-factor')->controller(TwoFactorController::class)->group(function () {
+        Route::get('/', 'status');
+        Route::post('/setup', 'begin');
+        Route::post('/confirm', 'confirm');
+        Route::post('/disable', 'disable');
+        Route::post('/recovery-codes', 'regenerate');
+    });
+
+    // AI assistants connected through /mcp, and keys for the public API
+    Route::get('/connected-assistants', [ConnectedAssistantController::class, 'index']);
+    Route::delete('/connected-assistants/{client}', [ConnectedAssistantController::class, 'destroy'])->whereUuid('client');
+    Route::get('/tokens', [TokenController::class, 'index']);
+    Route::post('/tokens', [TokenController::class, 'store']);
+    Route::delete('/tokens/{id}', [TokenController::class, 'destroy'])->whereNumber('id');
+
     // User routes
     Route::prefix('/users')->group(function () {
-        // Route::get('', [UserController::class, 'index']);
-        // Route::post('', [UserController::class, 'store']);
-        // Route::get('/{user:uuid}', [UserController::class, 'show']);
         Route::put('/{user:uuid}', [UserController::class, 'update']);
         Route::post('/{user:uuid}/change-password', [UserController::class, 'changePassword']);
-        // Route::delete('/{user:uuid}', [UserController::class, 'destroy']);
         Route::put('/{user:uuid}/preferences', [UserController::class, 'updatePreferences']);
     });
 
@@ -66,9 +82,11 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Dashboard routes
-    Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
-    Route::get('/dashboard/charts', [DashboardController::class, 'chartData']);
-    Route::get('/dashboard/activity', [DashboardController::class, 'recentActivity']);
+    Route::middleware('can:view_reports')->group(function () {
+        Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
+        Route::get('/dashboard/charts', [DashboardController::class, 'chartData']);
+        Route::get('/dashboard/activity', [DashboardController::class, 'recentActivity']);
+    });
 
     // Role and Permission Routes
     Route::get('/company/roles', [CompanyUserManagementController::class, 'getAvailableRoles']);
@@ -87,7 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('/customers')->group(function () {
         Route::get('/', [CustomerController::class, 'index']);
         Route::post('/', [CustomerController::class, 'store']);
-        Route::post('/count-by-tags', [CustomerController::class, 'countByTags']);
+        Route::post('/count-by-tags', [CustomerController::class, 'countByTags'])->middleware('can:view_customers');
         Route::get('/{customer:uuid}', [CustomerController::class, 'show']);
         Route::put('/{customer:uuid}', [CustomerController::class, 'update']);
         Route::delete('/{customer:uuid}', [CustomerController::class, 'destroy']);
@@ -97,13 +115,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('/contact-custom-variables')->group(function () {
         Route::get('/', [ContactCustomVariableController::class, 'index']);
-        Route::post('/', [ContactCustomVariableController::class, 'store']);
+        Route::post('/', [ContactCustomVariableController::class, 'store'])->middleware('can:update_company');
         Route::get('/{customVariable:uuid}', [ContactCustomVariableController::class, 'show']);
-        Route::post('/{customVariable:uuid}', [ContactCustomVariableController::class, 'update']);
-        Route::delete('/{customVariable:uuid}', [ContactCustomVariableController::class, 'destroy']);
+        Route::post('/{customVariable:uuid}', [ContactCustomVariableController::class, 'update'])->middleware('can:update_company');
+        Route::delete('/{customVariable:uuid}', [ContactCustomVariableController::class, 'destroy'])->middleware('can:update_company');
     });
 
-    Route::prefix('/customer-imports')->middleware('auth:sanctum')->group(function () {
+    Route::prefix('/customer-imports')->middleware('can:create_customers')->group(function () {
         Route::get('/template', [CustomerImportController::class, 'template']);
 
         Route::get('/', [CustomerImportController::class, 'index']);
@@ -127,13 +145,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Invoice routes
     Route::prefix('/invoices')->group(function () {
-        Route::get('/', [InvoiceController::class, 'index']);
-        Route::post('/', [InvoiceController::class, 'store']);
-        Route::get('/{uuid}', [InvoiceController::class, 'show']);
-        Route::put('/{uuid}', [InvoiceController::class, 'update']);
-        Route::delete('/{uuid}', [InvoiceController::class, 'destroy']);
-        Route::get('/{uuid}/pdf', [InvoiceController::class, 'generatePdf']);
-        Route::post('/{uuid}/email', [InvoiceController::class, 'email']);
+        Route::get('/', [InvoiceController::class, 'index'])->middleware('can:view_invoices');
+        Route::post('/', [InvoiceController::class, 'store'])->middleware('can:create_invoices');
+        Route::get('/{uuid}', [InvoiceController::class, 'show'])->middleware('can:view_invoices');
+        Route::put('/{uuid}', [InvoiceController::class, 'update'])->middleware('can:update_invoices');
+        Route::delete('/{uuid}', [InvoiceController::class, 'destroy'])->middleware('can:delete_invoices');
+        Route::get('/{uuid}/pdf', [InvoiceController::class, 'generatePdf'])->middleware('can:view_invoices');
+        Route::post('/{uuid}/email', [InvoiceController::class, 'email'])->middleware('can:update_invoices');
     });
 
     // Vehicle routes
@@ -191,31 +209,31 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('/company-variables')->group(function () {
         Route::get('/', [CompanyVariableController::class, 'index']);
-        Route::post('/', [CompanyVariableController::class, 'store']);
+        Route::post('/', [CompanyVariableController::class, 'store'])->middleware('can:update_company');
         Route::get('/{companyVariable:uuid}', [CompanyVariableController::class, 'show']);
-        Route::post('/{companyVariable:uuid}', [CompanyVariableController::class, 'update']);
-        Route::delete('/{companyVariable:uuid}', [CompanyVariableController::class, 'destroy']);
+        Route::post('/{companyVariable:uuid}', [CompanyVariableController::class, 'update'])->middleware('can:update_company');
+        Route::delete('/{companyVariable:uuid}', [CompanyVariableController::class, 'destroy'])->middleware('can:update_company');
     });
 
     Route::get('/section-templates', [EmailSectionTemplateController::class, 'index']);
 
     Route::prefix('/campaigns')->group(function () {
-        Route::post('/', [CampaignController::class, 'store']);
-        Route::get('/', [CampaignController::class, 'index']);
-        Route::get('/{campaign:uuid}', [CampaignController::class, 'show']);
-        Route::delete('/{campaign:uuid}', [CampaignController::class, 'destroy']);
+        Route::post('/', [CampaignController::class, 'store'])->middleware('can:send_campaigns');
+        Route::get('/', [CampaignController::class, 'index'])->middleware('can:view_campaigns');
+        Route::get('/{campaign:uuid}', [CampaignController::class, 'show'])->middleware('can:view_campaigns');
+        Route::delete('/{campaign:uuid}', [CampaignController::class, 'destroy'])->middleware('can:delete_campaigns');
     });
 
     Route::prefix('/sending-domains')->group(function () {
 
         Route::get('/', [SendingDomainController::class, 'index']);
-        Route::post('/', [SendingDomainController::class, 'store']);
-        Route::post('/{sendingDomain:uuid}/verify', [SendingDomainController::class, 'verify']);
+        Route::post('/', [SendingDomainController::class, 'store'])->middleware('can:update_company');
+        Route::post('/{sendingDomain:uuid}/verify', [SendingDomainController::class, 'verify'])->middleware('can:update_company');
         Route::get('/verified', [SendingDomainController::class, 'verified']);
 
         Route::prefix('/{sendingDomain:uuid}/from-addresses')->group(function () {
             Route::get('/', [FromAddressController::class, 'index']);
-            Route::post('/', [FromAddressController::class, 'store']);
+            Route::post('/', [FromAddressController::class, 'store'])->middleware('can:update_company');
         });
     });
 

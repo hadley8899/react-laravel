@@ -14,29 +14,19 @@ use InvalidArgumentException;
 class AppointmentStoreService extends AppointmentService
 {
     /**
-     * @param int $companyId
-     * @param string|null $customerUuId
-     * @param string|null $vehicleUuId
-     * @param string|null $serviceType
-     * @param string|null $dateTime
-     * @param int|null $durationMinutes
-     * @param string|null $status
-     * @param string|null $mechanicAssigned
-     * @param string|null $notes
-     * @return Appointment
+     * @param  int  $companyId
      */
     public static function storeAppointment(
-        User        $user,
-        string|null $customerUuId = null,
-        string|null $vehicleUuId = null,
-        string|null $serviceType = null,
-        string|null $dateTime = null,
-        int|null    $durationMinutes = null,
-        string|null $status = null,
-        string|null $mechanicAssigned = null,
-        string|null $notes = null
-    ): Appointment
-    {
+        User $user,
+        ?string $customerUuId = null,
+        ?string $vehicleUuId = null,
+        ?string $serviceType = null,
+        ?string $dateTime = null,
+        ?int $durationMinutes = null,
+        ?string $status = null,
+        ?string $mechanicAssigned = null,
+        ?string $notes = null
+    ): Appointment {
         if (empty($customerUuId) || empty($vehicleUuId)) {
             throw new InvalidArgumentException('Customer UUID and Vehicle UUID are required.');
         }

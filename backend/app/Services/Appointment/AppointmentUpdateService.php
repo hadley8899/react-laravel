@@ -14,9 +14,6 @@ class AppointmentUpdateService extends AppointmentService
     /**
      * Update an appointment with validated data
      *
-     * @param Appointment $appointment
-     * @param array $validated
-     * @return Appointment
      * @throws Throwable
      */
     public static function update(Appointment $appointment, array $validated): Appointment
