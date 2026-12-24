@@ -175,7 +175,7 @@ class AuthController
 
         return $status === Password::PASSWORD_RESET
             ? response()->json(['message' => 'Password has been reset successfully'])
-            : response()->json(['message' => __($status)], 400);
+            : response()->json(['message' => __(Password::INVALID_TOKEN)], 400);
     }
 
     public function acceptInvitation(AcceptInvitationRequest $request): JsonResponse

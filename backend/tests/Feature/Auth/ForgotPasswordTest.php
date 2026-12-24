@@ -35,4 +35,15 @@ class ForgotPasswordTest extends TestCase
             ->assertOk()->assertJsonPath('message', 'If that address has an account, we have emailed it a link.');
         Notification::assertNothingSent();
     }
+
+    public function test_a_wrong_reset_link_does_not_say_who_has_an_account(): void
+    {
+        User::factory()->create(['email' => 'known@example.com']);
+        $details = ['token' => 'wrong', 'password' => 'NewSecret123!', 'password_confirmation' => 'NewSecret123!'];
+
+        $known = $this->postJson('/reset-password', [...$details, 'email' => 'known@example.com'])->assertStatus(400);
+        $unknown = $this->postJson('/reset-password', [...$details, 'email' => 'unknown@example.com'])->assertStatus(400);
+
+        $this->assertSame($known->json(), $unknown->json());
+    }
 }
