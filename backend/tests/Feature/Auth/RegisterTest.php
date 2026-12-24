@@ -58,7 +58,6 @@ class RegisterTest extends TestCase
         Event::assertDispatched(Registered::class, 1);
 
         $company = $user->company;
-        $this->assertSame(8, $company->variables()->count(), 'A new company starts with its default variables.');
     }
 
     public function test_register_with_existing_company_code_creates_pending_user(): void

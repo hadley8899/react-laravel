@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Appointment;
-use App\Models\Invoice;
+use App\Models\Customer;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,13 +39,9 @@ class DashboardController extends Controller
         $activeUsers = $this->ours(User::class)->where('last_login_at', '>=', $now->copy()->subDays(30))
             ->count();
 
-        $revenue = $this->ours(Invoice::class)->where('status', Invoice::STATUS_PAID)
-            ->whereBetween('created_at', [$startOfMonth, $now])
-            ->sum('total');
+        $customers = $this->ours(Customer::class)->count();
 
-        $completedTasks = $this->ours(Appointment::class)->where('status', 'Completed')
-            ->whereBetween('updated_at', [$startOfMonth, $now])
-            ->count();
+        $newCustomers = $this->ours(Customer::class)->where('created_at', '>=', $startOfMonth)->count();
 
         /* ─────── previous-month baselines ─────── */
         $prevTotalUsers = $this->ours(User::class)->where('created_at', '<', $prevEnd)->count();
@@ -54,13 +49,9 @@ class DashboardController extends Controller
         $prevActiveUsers = $this->ours(User::class)->whereBetween('last_login_at', [$prevStart, $prevEnd])
             ->count();
 
-        $prevRevenue = $this->ours(Invoice::class)->where('status', Invoice::STATUS_PAID)
-            ->whereBetween('created_at', [$prevStart, $prevEnd])
-            ->sum('total');
+        $prevCustomers = $this->ours(Customer::class)->where('created_at', '<', $prevEnd)->count();
 
-        $prevCompletedTasks = $this->ours(Appointment::class)->where('status', 'Completed')
-            ->whereBetween('updated_at', [$prevStart, $prevEnd])
-            ->count();
+        $prevNewCustomers = $this->ours(Customer::class)->whereBetween('created_at', [$prevStart, $prevEnd])->count();
 
         /* ─────── deltas (guard against ÷0) ─────── */
         $delta = fn ($current, $previous) => $previous ? ($current - $previous) / $previous : 0;
@@ -69,13 +60,13 @@ class DashboardController extends Controller
             'data' => [
                 'total_users' => $totalUsers,
                 'active_users' => $activeUsers,
-                'revenue' => $revenue,
-                'completed_tasks' => $completedTasks,
+                'customers' => $customers,
+                'new_customers' => $newCustomers,
                 'deltas' => [
                     'total_users' => $delta($totalUsers, $prevTotalUsers),
                     'active_users' => $delta($activeUsers, $prevActiveUsers),
-                    'revenue' => $delta($revenue, $prevRevenue),
-                    'completed_tasks' => $delta($completedTasks, $prevCompletedTasks),
+                    'customers' => $delta($customers, $prevCustomers),
+                    'new_customers' => $delta($newCustomers, $prevNewCustomers),
                 ],
             ],
         ]);
@@ -104,19 +95,15 @@ class DashboardController extends Controller
             $newSignups[] = $this->ours(User::class)->whereBetween('created_at', [$from, $to])->count();
         }
 
-        /* Revenue split by invoice status ─ change if you add a “source” column later */
-        $revenueByStatus = $this->ours(Invoice::class)->selectRaw('status, SUM(total) as total')
-            ->where('status', Invoice::STATUS_PAID)          // keep only money you’ve actually banked
-            ->groupBy('status')
-            ->pluck('total', 'status')          // → ['Paid' => 12345, …]
-            ->toArray();
+        /* Customers by status */
+        $customersByStatus = $this->ours(Customer::class)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return response()->json([
             'data' => [
                 'labels' => $labels,
                 'active_users' => $activeUsers,
                 'new_signups' => $newSignups,
-                'revenue_by_source' => $revenueByStatus,   // keeps the same key the front-end expects
+                'customers_by_status' => $customersByStatus,   // keeps the same key the front-end expects
             ],
         ]);
     }
@@ -124,51 +111,24 @@ class DashboardController extends Controller
     public function recentActivity(): JsonResponse
     {
         /*
-         | Gather the 25 most-recent events across invoices, appointments,
-         | and new-user sign-ups.  Add/remove sources as you wish.
+         | Gather the 25 most-recent events: new customers and new users.
+         | Add your own sources here.
         */
 
         $events = collect();
 
-        // ── invoices ────────────────────────────────────────────────
-        $this->ours(Invoice::class)->with('customer')
-            ->latest('created_at')
+        // ── new customers ───────────────────────────────────────────
+        $this->ours(Customer::class)->latest('created_at')
             ->take(25)
             ->get()
-            ->each(function (Invoice $inv) use ($events) {
+            ->each(function (Customer $customer) use ($events) {
                 $events->push([
-                    'id' => Str::uuid()->toString(),
-                    'type' => 'Invoice',
-                    'description' => "Invoice #{$inv->invoice_number} {$inv->status}",
-                    'amount' => (float) $inv->total,
-                    'status' => $inv->status,                  // paid|pending|…
-                    'date' => $inv->created_at,
-                    'user' => [
-                        'name' => optional($inv->customer)->first_name
-                            ? "{$inv->customer->first_name} {$inv->customer->last_name}"
-                            : 'Unknown Customer',
-                        'avatar' => null,                           // fill later if you store one
-                    ],
-                ]);
-            });
-
-        // ── appointments ────────────────────────────────────────────
-        $this->ours(Appointment::class)->with('customer')
-            ->latest('created_at')
-            ->take(25)
-            ->get()
-            ->each(function (Appointment $app) use ($events) {
-                $events->push([
-                    'id' => Str::uuid()->toString(),
-                    'type' => 'Appointment',
-                    'description' => "{$app->service_type} {$app->status}",
-                    'amount' => null,
-                    'status' => Str::lower($app->status),      // Scheduled → scheduled
-                    'date' => $app->created_at,
-                    'user' => [
-                        'name' => $app->customer ? "{$app->customer->first_name} {$app->customer->last_name}" : 'Unknown Customer',
-                        'avatar' => null,
-                    ],
+                    'id' => $customer->uuid,
+                    'type' => 'Customer',
+                    'description' => 'New customer added',
+                    'status' => Str::lower($customer->status),
+                    'date' => $customer->created_at,
+                    'user' => ['name' => trim("{$customer->first_name} {$customer->last_name}"), 'avatar' => null],
                 ]);
             });
 
@@ -181,7 +141,6 @@ class DashboardController extends Controller
                     'id' => Str::uuid()->toString(),
                     'type' => 'User',
                     'description' => 'New user registered',
-                    'amount' => null,
                     'status' => 'completed',
                     'date' => $user->created_at,
                     'user' => [

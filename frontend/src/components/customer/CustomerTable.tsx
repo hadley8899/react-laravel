@@ -145,15 +145,6 @@ const CustomerTable: React.FC<CustomerTableProps> = ({
                                             }}>
                                             Total Spent: {formatCurrency(customer.total_spent)}
                                         </Typography>
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                color: "text.secondary",
-                                                mt: 0.5,
-                                                fontWeight: '500'
-                                            }}>
-                                            Tags: {customer.tags.length > 0 ? customer.tags.map(tag => tag.name).join(', ') : 'None'}
-                                        </Typography>
                                     </Box>
                                 </CardContent>
                                 <CardActions sx={{justifyContent: 'flex-end', pt: 0, pb: 1.5, px: 1.5}}>

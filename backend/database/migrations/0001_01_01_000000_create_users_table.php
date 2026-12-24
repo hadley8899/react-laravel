@@ -21,8 +21,6 @@ return new class extends Migration
             $table->string('password');
             $table->enum('status', ['active', 'owner', 'inactive', 'invited', 'pending', 'rejected'])->default('active');
             $table->string('avatar_path')->nullable();
-            $table->boolean('notify_new_booking')->default(true);
-            $table->boolean('notify_job_complete')->default(false);
             $table->enum('preferred_theme', ['light', 'dark', 'system'])->default('system');
             $table->string('invitation_token')->nullable()->unique();
             $table->rememberToken();

@@ -3,8 +3,8 @@
 The starter shell for new apps. `backend/` is a Laravel 13 API, `frontend/` is React, TypeScript and Material UI.
 See `README.md` to run it and `docs/NEW_PROJECT.md` to turn it into a project.
 
-Add something here only if nearly every project needs it. If you remove or add an example feature, update
-`docs/NEW_PROJECT.md`.
+Add something here only if nearly every project needs it. Customers is the one example feature: keep it complete, as new
+features are copied from it.
 
 ## Rules to keep
 

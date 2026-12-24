@@ -13,16 +13,6 @@ export type UpdateCompanyPayload = {
     industry?: string | null;
 };
 
-// Define the type for the settings update payload
-export type UpdateCompanySettingsPayload = {
-    default_appointment_duration?: number;
-    enable_online_booking?: boolean;
-    send_appointment_reminders?: boolean;
-    appointment_reminder_timing?: string | null; // '1h', '24h', etc., or null
-    appointment_buffer_time?: number;
-    min_booking_notice_hours?: number;
-};
-
 export const getMyCompany = async (): Promise<Company> => {
     const userJson = localStorage.getItem('user');
     let localCompany: Company | null = null;
@@ -32,17 +22,6 @@ export const getMyCompany = async (): Promise<Company> => {
             const user = JSON.parse(userJson);
             if (user.company) {
                 localCompany = user.company;
-                // Ensure localCompany matches the Company interface structure
-                // Potentially add default values for settings if missing locally
-
-                if (localCompany) {
-                    localCompany.default_appointment_duration = localCompany.default_appointment_duration ?? 60;
-                    localCompany.enable_online_booking = localCompany.enable_online_booking ?? true;
-                    localCompany.send_appointment_reminders = localCompany.send_appointment_reminders ?? true;
-                    localCompany.appointment_reminder_timing = localCompany.appointment_reminder_timing ?? '24h';
-                    localCompany.appointment_buffer_time = localCompany.appointment_buffer_time ?? 0;
-                    localCompany.min_booking_notice_hours = localCompany.min_booking_notice_hours ?? 24;
-                }
             }
         } catch (e) {
             console.error('Error parsing user data from localStorage', e);
@@ -143,80 +122,6 @@ export const updateCompany = async (
     }
 
     return updatedCompany;
-};
-
-// --- NEW Function for Updating Settings ---
-export const updateCompanySettings = async (
-    uuid: string,
-    payload: UpdateCompanySettingsPayload,
-): Promise<Company> => { // Return the full updated Company object
-    try {
-        const {data} = await api.put<{ data: Company }>(
-            `/companies/${uuid}/settings`, // Use the specific settings endpoint
-            payload // Send only the settings fields as JSON
-        );
-
-        // Update the company settings in localStorage
-        const userJson = localStorage.getItem('user');
-        if (userJson) {
-            try {
-                const user = JSON.parse(userJson);
-                // Ensure user.company exists and IDs match before updating
-                if (user.company && user.company.uuid === uuid) {
-                    // Merge the updated settings into the existing company data
-                    user.company = {...user.company, ...data.data};
-                    localStorage.setItem('user', JSON.stringify(user));
-                } else if (!user.company) {
-                    user.company = data.data;
-                    localStorage.setItem('user', JSON.stringify(user));
-                }
-            } catch (e) {
-                console.error('Error updating localStorage after settings update', e);
-            }
-        }
-
-        return data.data; // Return the updated company data from the API response
-    } catch (error) {
-        console.error("Failed to update company settings:", error);
-        throw error;
-    }
-};
-
-export type UpdateCompanyBillingPayload = {
-    invoice_prefix?: string;
-    default_payment_terms?: 'DueOnReceipt' | 'Net7' | 'Net15' | 'Net30';
-    invoice_footer_notes?: string;
-};
-
-export const updateCompanyBilling = async (
-    uuid: string,
-    payload: UpdateCompanyBillingPayload
-): Promise<Company> => {
-    const {data} = await api.put<{ data: Company }>(
-        `/companies/${uuid}/billing`,   // new endpoint below
-        payload
-    );
-    // Update the company settings in localStorage
-    const userJson = localStorage.getItem('user');
-    if (userJson) {
-        try {
-            const user = JSON.parse(userJson);
-            // Ensure user.company exists and IDs match before updating
-            if (user.company && user.company.uuid === uuid) {
-                // Merge the updated settings into the existing company data
-                user.company = {...user.company, ...data.data};
-                localStorage.setItem('user', JSON.stringify(user));
-            } else if (!user.company) {
-                user.company = data.data;
-                localStorage.setItem('user', JSON.stringify(user));
-            }
-
-            return data.data;
-        } catch (e) {
-            console.error('Error updating localStorage after settings update', e);
-        }
-    }
-    return data.data;
 };
 
 export const completeCompanySetup = async (uuid: string, payload: any): Promise<Company> => {

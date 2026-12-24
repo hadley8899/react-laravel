@@ -11,10 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import { hasPermission as can } from '../../services/AuthService.ts';
 
-import DirectionsCarIcon   from '@mui/icons-material/DirectionsCar';
-import ReceiptLongIcon     from '@mui/icons-material/ReceiptLong';
 import PeopleAltIcon       from '@mui/icons-material/PeopleAlt';
-import EventAvailableIcon  from '@mui/icons-material/EventAvailable';
 
 type QuickLink = {
     title: string;
@@ -25,28 +22,10 @@ type QuickLink = {
 
 const links: QuickLink[] = [
     {
-        title: 'Vehicles',
-        href: '/vehicles',
-        permissions: ['view_vehicles'],
-        icon: <DirectionsCarIcon fontSize="large" />,
-    },
-    {
-        title: 'Invoices',
-        href: '/invoices',
-        permissions: ['view_invoices'],
-        icon: <ReceiptLongIcon fontSize="large" />,
-    },
-    {
         title: 'Customers',
         href: '/customers',
         permissions: ['view_customers'],
         icon: <PeopleAltIcon fontSize="large" />,
-    },
-    {
-        title: 'Appointments',
-        href: '/appointments',
-        permissions: ['view_appointments'],
-        icon: <EventAvailableIcon fontSize="large" />,
     },
 ];
 

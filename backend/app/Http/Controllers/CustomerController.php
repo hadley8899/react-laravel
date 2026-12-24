@@ -11,7 +11,6 @@ use App\Services\Customer\CustomerListService;
 use App\Services\Customer\CustomerStoreService;
 use App\Services\Customer\CustomerUpdateService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 use Psr\Container\ContainerExceptionInterface;
@@ -38,12 +37,7 @@ class CustomerController extends Controller
             $showInactive = request()->get('show_inactive') === 'true';
         }
 
-        $uuids = [];
-        if ($tagIds = request('tag_ids')) {
-            $uuids = explode(',', $tagIds);
-        }
-
-        $customers = CustomerListService::listCustomers(Auth::user()->company->id, $showInactive, $search, $uuids);
+        $customers = CustomerListService::listCustomers(Auth::user()->company->id, $showInactive, $search);
 
         return CustomerResource::collection($customers->paginate($perPage));
     }
@@ -95,15 +89,5 @@ class CustomerController extends Controller
         CustomerDestroyService::destroyCustomer($customer);
 
         return response()->json(null, 204);
-    }
-
-    public function countByTags(Request $request): JsonResponse
-    {
-        $tags = $request->validate(['tags' => ['present', 'array'], 'tags.*' => ['uuid']])['tags'];
-
-        // Get count of customers by the provided tags
-        $count = CustomerListService::countCustomersByTags(Auth::user()->company->id, $tags);
-
-        return response()->json(['count' => $count]);
     }
 }

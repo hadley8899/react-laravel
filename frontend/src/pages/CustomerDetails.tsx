@@ -13,9 +13,6 @@ import MainLayout from '../components/layout/MainLayout';
 import {Customer} from '../interfaces/Customer';
 import {getCustomer} from '../services/CustomerService';
 import CustomerDetailsCard from '../components/customer/CustomerDetailsCard.tsx';
-import {getVehicles} from '../services/VehicleService';
-import VehiclesTable from '../components/vehicles/VehiclesTable';
-import {Vehicle} from "../interfaces/Vehicle.ts";
 
 const CustomerDetails: React.FC = () => {
     const {uuid} = useParams();
@@ -24,11 +21,6 @@ const CustomerDetails: React.FC = () => {
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    // Vehicles state for this customer
-    const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-    const [vehiclesLoading, setVehiclesLoading] = useState(false);
-    const [vehiclesError, setVehiclesError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!uuid) return;
@@ -46,16 +38,6 @@ const CustomerDetails: React.FC = () => {
             }
         };
         fetchCustomer().then();
-    }, [uuid]);
-
-    useEffect(() => {
-        if (!uuid) return;
-        setVehiclesLoading(true);
-        setVehiclesError(null);
-        getVehicles(1, 1000, '', uuid)
-            .then(res => setVehicles(res.data))
-            .catch(err => setVehiclesError(err.message || 'Failed to load vehicles for this customer.'))
-            .finally(() => setVehiclesLoading(false));
     }, [uuid]);
 
     const handleBackToList = () => {
@@ -92,21 +74,6 @@ const CustomerDetails: React.FC = () => {
                     {customer && !loading && !error && (
                         <CustomerDetailsCard customer={customer}/>
                     )}
-                </Paper>
-
-                <Paper elevation={3} sx={{p: {xs: 2, sm: 3}, borderRadius: 3}}>
-                    <Box sx={{mb: 2}}>
-                        <strong>Vehicles</strong>
-                    </Box>
-                    <VehiclesTable
-                        vehicles={vehicles}
-                        selected={[]}
-                        loading={vehiclesLoading}
-                        error={vehiclesError}
-                        showSelectBoxes={false}
-                        onRowClick={() => {
-                        }}
-                    />
                 </Paper>
             </Container>
         </MainLayout>

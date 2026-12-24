@@ -28,11 +28,7 @@ import {
     CreateCustomerPayload,
     UpdateCustomerPayload,
 } from '../../services/CustomerService';
-import {syncCustomerTags} from '../../services/TagService';
-import CustomerTagSelect from './CustomerTagSelect.tsx';
-import {Tag} from '../../interfaces/Tag';
 import {useNotifier} from '../../context/NotificationContext';
-import useContactFieldDefs from '../../hooks/useContactFieldDefs.ts';
 
 type CustomerStatus = 'Active' | 'Inactive';
 const customerStatuses: CustomerStatus[] = ['Active', 'Inactive'];
@@ -60,11 +56,6 @@ const CustomerFormDialog: React.FC<Props> = ({
     const [phone, setPhone] = useState('');
     const [address, setAddress] = useState('');
     const [status, setStatus] = useState<CustomerStatus>('Active');
-    const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
-
-    /* custom variables */
-    const fieldDefs = useContactFieldDefs();
-    const [customVars, setCustomVars] = useState<Record<string, string>>({});
 
     /* ---------------- UI state ---------------- */
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,7 +66,6 @@ const CustomerFormDialog: React.FC<Props> = ({
     useEffect(() => {
         if (open) {
             if (isEditMode && customerToEdit) {
-                setCustomVars(customerToEdit.custom_variables || {});
                 setFirstName(customerToEdit.first_name || '');
                 setLastName(customerToEdit.last_name || '');
                 setEmail(customerToEdit.email || '');
@@ -86,16 +76,13 @@ const CustomerFormDialog: React.FC<Props> = ({
                         ? (customerToEdit.status as CustomerStatus)
                         : 'Active',
                 );
-                setSelectedTags(customerToEdit.tags || []);
             } else {
-                setCustomVars({});
                 setFirstName('');
                 setLastName('');
                 setEmail('');
                 setPhone('');
                 setAddress('');
                 setStatus('Active');
-                setSelectedTags([]);
             }
             setError(null);
             setFieldErrors({});
@@ -131,27 +118,16 @@ const CustomerFormDialog: React.FC<Props> = ({
         };
 
         try {
-            let customerUuid: string;
-
             if (isEditMode && customerToEdit) {
                 await updateCustomer(
                     customerToEdit.uuid,
                     corePayload as UpdateCustomerPayload,
-                    customVars,
                 );
-                customerUuid = customerToEdit.uuid;
             } else {
-                const newCustomer = await createCustomer(
+                await createCustomer(
                     corePayload as CreateCustomerPayload,
-                    customVars,
                 );
-                customerUuid = newCustomer.uuid;
             }
-
-            await syncCustomerTags(
-                customerUuid,
-                selectedTags.map((t) => t.uuid),
-            );
 
             showNotification(`Customer ${isEditMode ? 'updated' : 'created'} successfully`);
             onSaveSuccess();
@@ -176,9 +152,6 @@ const CustomerFormDialog: React.FC<Props> = ({
     };
 
     /* ---------------- helpers ---------------- */
-    const handleCustomVarChange = (uuid: string, val: string) =>
-        setCustomVars((prev) => ({...prev, [uuid]: val}));
-
     const handleStatusChange = (e: SelectChangeEvent<CustomerStatus>) =>
         setStatus(e.target.value as CustomerStatus);
 
@@ -276,36 +249,6 @@ const CustomerFormDialog: React.FC<Props> = ({
                                 </Select>
                             </FormControl>
                         </Grid>
-
-                        {/* tags */}
-                        <Grid size={12}>
-                            <CustomerTagSelect
-                                value={selectedTags}
-                                onChange={setSelectedTags}
-                                disabled={isSubmitting}
-                            />
-                        </Grid>
-
-                        {/* custom fields */}
-                        {fieldDefs.length > 0 && (
-                            <>
-                                <Grid size={12}>
-                                    <Box sx={{fontWeight: 600, mt: 1}}>Custom Fields</Box>
-                                </Grid>
-                                {fieldDefs.map((f) => (
-                                    <Grid size={{xs: 12, sm: 6}} key={f.uuid}>
-                                        <TextField
-                                            label={f.friendly_name}
-                                            value={customVars[f.uuid] ?? ''}
-                                            onChange={(e) => handleCustomVarChange(f.uuid, e.target.value)}
-                                            fullWidth
-                                            margin="dense"
-                                            disabled={isSubmitting}
-                                        />
-                                    </Grid>
-                                ))}
-                            </>
-                        )}
 
                         {/* address */}
                         <Grid size={12}>

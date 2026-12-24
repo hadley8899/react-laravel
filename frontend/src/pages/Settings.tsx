@@ -7,16 +7,11 @@ import {
 } from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import CompanyInfo from '../components/settings/CompanyInfo';
-import AppointmentSettings from '../components/settings/AppointmentSettings';
-import InvoiceAndPaymentSettings from '../components/settings/InvoiceAndPaymentSettings';
-import NotificationPreferences from '../components/settings/NotificationPreferences';
 import SettingsThemeSwitcher from '../components/settings/SettingsThemeSwitcher';
 import {Company} from '../interfaces/Company';
 import {getMyCompany} from '../services/CompanyService';
 import UserManagementLink from '../components/settings/UserManagementLink';
 import {hasPermission} from '../services/AuthService';
-import CompanyVariablesSettings from '../components/settings/CompanyVariablesSettings';
-import SendingDomainsSettings from '../components/settings/SendingDomainsSettings';
 
 const Settings: React.FC = () => {
     const [company, setCompany] = useState<Company | null>(null);
@@ -54,16 +49,8 @@ const Settings: React.FC = () => {
                 {hasPermission('update_company') && (
                     <CompanyInfo company={company} setCompany={setCompany}/>
                 )}
-                {hasPermission('update_appointment_settings') && (
-                    <AppointmentSettings company={company} setCompany={setCompany}/>
-                )}
-                {hasPermission('update_invoice_settings') && (
-                    <InvoiceAndPaymentSettings company={company} setCompany={setCompany}/>
-                )}
 
-                {hasPermission('update_company') && <><SendingDomainsSettings/><CompanyVariablesSettings/></>}
                 {hasPermission('manage_users') && <UserManagementLink/>}
-                <NotificationPreferences/>
                 <SettingsThemeSwitcher/>
             </Container>
         </MainLayout>

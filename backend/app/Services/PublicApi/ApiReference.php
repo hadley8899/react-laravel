@@ -90,7 +90,7 @@ class ApiReference
             'id' => 'save-customer', 'method' => 'POST', 'path' => '/v1/customers', 'title' => 'Add or update a customer',
             'about' => ['Adds the customer if they are new and updates them if not. Anything you leave out stays as it is. Send null to clear a phone number or address.'],
             'ability' => 'customers:write', 'details' => self::customerDetails(), 'status' => 201,
-            'body' => ['email' => 'sam@example.com', 'first_name' => 'Sam', 'last_name' => 'Taylor', 'phone' => '01632 960144', 'tags' => ['Trade customer']],
+            'body' => ['email' => 'sam@example.com', 'first_name' => 'Sam', 'last_name' => 'Taylor', 'phone' => '01632 960144'],
             'response' => ['result' => 'created', 'data' => self::customer()],
             'notes' => ['`result` is `created` (status 201), `updated` or `unchanged` (both status 200).'],
         ];
@@ -170,7 +170,6 @@ class ApiReference
             ['phone', 'string', false, 'Up to 20 characters.'],
             ['address', 'string', false, 'Their postal address.'],
             ['status', 'string', false, '`Active` or `Inactive`. A new customer is `Active`.'],
-            ['tags', 'list of strings', false, 'Tags to add. New tags are created. Tags the customer already has stay.'],
         ];
     }
 
@@ -179,7 +178,7 @@ class ApiReference
     {
         return [
             'id' => self::CUSTOMER_ID, 'email' => 'sam@example.com', 'first_name' => 'Sam', 'last_name' => 'Taylor',
-            'phone' => '01632 960144', 'address' => null, 'status' => 'Active', 'tags' => ['Trade customer'],
+            'phone' => '01632 960144', 'address' => null, 'status' => 'Active',
             'created_at' => '2026-12-01T09:30:00Z', 'updated_at' => '2026-12-01T09:30:00Z',
         ];
     }

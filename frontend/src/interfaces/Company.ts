@@ -23,20 +23,6 @@ export interface Company {
     billing_address?: string | null;
     notes?: string | null;
 
-    default_appointment_duration: number;
-    enable_online_booking: boolean;
-    send_appointment_reminders: boolean;
-    appointment_reminder_timing: string | null; // '1h', '24h', etc., or null
-    appointment_buffer_time: number;
-    min_booking_notice_hours: number;
-
-    invoice_prefix: string;
-    next_invoice_number: number;
-    default_payment_terms: 'DueOnReceipt' | 'Net7' | 'Net15' | 'Net30';
-    invoice_footer_notes: string | null;
-    invoice_footer_notes_html: string | null;
-    invoice_footer_notes_markdown: string | null;
-
     setup_complete: boolean;
     created_at: string;
     updated_at: string;

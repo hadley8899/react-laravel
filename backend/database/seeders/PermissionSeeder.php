@@ -25,49 +25,13 @@ class PermissionSeeder extends Seeder
 
             // Settings
             'update_company',
-            'update_appointment_settings',
-            'update_invoice_settings',
             'view_settings',
-
-            // Appointments
-            'view_appointments',
-            'update_appointments',
-            'create_appointments',
-            'delete_appointments',
 
             // Customers
             'view_customers',
             'update_customers',
             'create_customers',
             'delete_customers',
-
-            // Invoices
-            'view_invoices',
-            'update_invoices',
-            'create_invoices',
-            'delete_invoices',
-
-            // Vehicles
-            'view_vehicles',
-            'update_vehicles',
-            'create_vehicles',
-            'delete_vehicles',
-
-            // Media Library
-            'view_media',
-            'create_media',
-            'update_media',
-            'delete_media',
-            'manage_media',   // shorthand “all-access” if you want to gate the whole feature
-
-            // Email
-            'view_email_templates',
-            'create_email_templates',
-            'update_email_templates',
-            'delete_email_templates',
-            'view_campaigns',
-            'send_campaigns',
-            'delete_campaigns',
 
             // Reports
             'view_reports',
@@ -101,43 +65,13 @@ class PermissionSeeder extends Seeder
         $role->syncPermissions([
             'view_users',
             'view_settings',
-            'update_appointment_settings',
-            'update_invoice_settings',
             'view_reports',
-
-            // Appointments
-            'view_appointments',
-            'create_appointments',
-            'update_appointments',
-            'delete_appointments',
 
             // Customers
             'view_customers',
             'create_customers',
             'update_customers',
 
-            // Invoices
-            'view_invoices',
-            'create_invoices',
-            'update_invoices',
-
-            // Vehicles
-            'view_vehicles',
-            'create_vehicles',
-            'update_vehicles',
-
-            // Media Library
-            'view_media',
-            'create_media',
-            'update_media',
-            'delete_media',
-
-            // Email
-            'view_email_templates',
-            'create_email_templates',
-            'update_email_templates',
-            'view_campaigns',
-            'send_campaigns',
         ]);
 
         $role = Role::findOrCreate('User');
@@ -145,25 +79,9 @@ class PermissionSeeder extends Seeder
             'view_settings',
             'view_reports',
 
-            // Appointments
-            'view_appointments',
-            'create_appointments',
-            'update_appointments',
-
             // Customers
             'view_customers',
 
-            // Invoices
-            'view_invoices',
-
-            // Vehicles
-            'view_vehicles',
-
-            // Media Library
-            'view_media',
-            'create_media',
-            'update_media',
-            'delete_media',
         ]);
     }
 }

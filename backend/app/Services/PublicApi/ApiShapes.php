@@ -11,8 +11,6 @@ class ApiShapes
     /** @return array<string, mixed> */
     public static function customer(Customer $customer): array
     {
-        $customer->loadMissing('tags');
-
         return [
             'id' => $customer->uuid,
             'email' => $customer->email,
@@ -21,7 +19,6 @@ class ApiShapes
             'phone' => $customer->phone,
             'address' => $customer->address,
             'status' => $customer->status,
-            'tags' => $customer->tags->pluck('name')->sort()->values()->all(),
             'created_at' => self::date($customer->created_at),
             'updated_at' => self::date($customer->updated_at),
         ];

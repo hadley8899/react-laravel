@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Company\CompleteCompanySetupRequest;
 use App\Http\Requests\Company\StoreCompanyRequest;
-use App\Http\Requests\Company\UpdateCompanyBillingRequest;
 use App\Http\Requests\Company\UpdateCompanyRequest;
-use App\Http\Requests\Company\UpdateCompanySettingsRequest;
 use App\Http\Resources\CompanyResource;
 use App\Http\Resources\UserResource;
 use App\Models\Company;
@@ -67,24 +65,6 @@ class CompanyController extends Controller
     }
 
     /**
-     * Update the specified company's appointment settings.
-     */
-    public function updateSettings(UpdateCompanySettingsRequest $request, Company $company): CompanyResource|JsonResponse
-    {
-        // Extract only the settings fields from the validated data
-        $settingsData = $request->validated();
-
-        // Handle nullable reminder timing if reminders are off
-        if (isset($settingsData['send_appointment_reminders']) && ! $settingsData['send_appointment_reminders']) {
-            $settingsData['appointment_reminder_timing'] = false;
-        }
-
-        $company->update($settingsData);
-
-        return new CompanyResource($company->fresh());
-    }
-
-    /**
      * Update the specified resource in storage.
      */
     public function update(UpdateCompanyRequest $request, Company $company): JsonResource
@@ -101,15 +81,6 @@ class CompanyController extends Controller
         }
 
         $company = CompanyUpdateService::updateCompany($company, $validated, $file);
-
-        return new CompanyResource($company->fresh());
-    }
-
-    public function updateBilling(UpdateCompanyBillingRequest $request, Company $company): CompanyResource
-    {
-        $validated = $request->validated();
-
-        $company->update($validated);
 
         return new CompanyResource($company->fresh());
     }

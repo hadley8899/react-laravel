@@ -38,13 +38,6 @@ return [
             'report' => false,
         ],
 
-        'media' => [
-            'driver' => 'local',
-            'root' => storage_path('app/public/media'),
-            'url' => env('APP_URL').'/storage/media',
-            'visibility' => 'public',
-        ],
-
         'variables' => [
             'driver' => 'local',
             'root' => storage_path('app/public/variables'),

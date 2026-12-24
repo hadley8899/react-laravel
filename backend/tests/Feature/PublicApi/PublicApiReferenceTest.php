@@ -29,7 +29,7 @@ class PublicApiReferenceTest extends TestCase
 
             $response->assertStatus($endpoint['status']);
             $this->assertSame($this->shape($endpoint['response']), $this->shape($response->json()), $endpoint['id']);
-            foreach (['result', 'summary', 'results.1.error', 'data.status', 'data.tags'] as $same) {
+            foreach (['result', 'summary', 'results.1.error', 'data.status'] as $same) {
                 $this->assertEquals(data_get($endpoint['response'], $same), $response->json($same), "{$endpoint['id']}: {$same}");
             }
             if (is_string($id = data_get($endpoint['response'], 'data.id'))) {

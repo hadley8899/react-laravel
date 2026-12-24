@@ -4,7 +4,6 @@ namespace App\Services\PublicApi;
 
 use App\Models\Company;
 use App\Models\Customer;
-use App\Models\Tag;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,22 +33,11 @@ class CustomerWriter
             }
 
             $new = ! $customer->exists;
-            $customer->fill(array_diff_key($data, ['tags' => true]));
+            $customer->fill($data);
             $changed = $customer->isDirty();
             $customer->save();
-            $changed = $this->addTags($company, $customer, $data['tags'] ?? []) || $changed;
 
             return [$new ? 'created' : ($changed ? 'updated' : 'unchanged'), $customer->refresh()];
         });
-    }
-
-    /**
-     * @param  array<int, string>  $names
-     */
-    private function addTags(Company $company, Customer $customer, array $names): bool
-    {
-        $ids = array_map(fn (string $name): int => Tag::query()->firstOrCreate(['company_id' => $company->id, 'name' => $name])->id, $names);
-
-        return $customer->tags()->syncWithoutDetaching($ids)['attached'] !== [];
     }
 }

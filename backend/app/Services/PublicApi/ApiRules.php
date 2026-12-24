@@ -42,8 +42,6 @@ class ApiRules
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'required', Rule::in(['Active', 'Inactive'])],
-            'tags' => ['sometimes', 'array', 'list', 'max:50'],
-            'tags.*' => ['required', 'string', 'max:255', 'distinct'],
         ];
     }
 

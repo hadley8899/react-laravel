@@ -31,8 +31,6 @@ export const getCurrentUserLocal = (): User | null => {
 }
 
 export type UpdateUserPreferencesPayload = {
-    notify_new_booking?: boolean;
-    notify_job_complete?: boolean;
     preferred_theme?: 'light' | 'dark' | 'system';
 };
 

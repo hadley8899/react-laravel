@@ -12,7 +12,6 @@ use App\Notifications\NewUserRegistered;
 use App\Notifications\PasswordUpdatedNotification;
 use App\Services\Auth\SignInService;
 use App\Services\Auth\UserSessionService;
-use Database\Seeders\CompanyVariableSeeder;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +81,6 @@ class AuthController
                 ]);
                 $userStatus = 'active';
                 $userRole = 'Admin';
-                (new CompanyVariableSeeder($company->id))->run();
             }
             Role::findOrCreate($userRole);
             $user = User::query()->create([

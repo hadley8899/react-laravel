@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {
+    alpha,
     Box,
     Card,
     CardContent,
@@ -84,7 +85,7 @@ const DashboardCharts: React.FC = () => {
                 label: 'Active Users',
                 data: data.active_users,
                 borderColor: theme.palette.primary.main,
-                backgroundColor: `${theme.palette.primary.light}50`,
+                backgroundColor: alpha(theme.palette.primary.main, 0.3),
                 tension: 0.3,
                 fill: true,
             },
@@ -92,7 +93,7 @@ const DashboardCharts: React.FC = () => {
                 label: 'New Sign-ups',
                 data: data.new_signups,
                 borderColor: theme.palette.success.main,
-                backgroundColor: `${theme.palette.success.light}50`,
+                backgroundColor: alpha(theme.palette.success.main, 0.3),
                 tension: 0.3,
                 fill: true,
             },
@@ -100,10 +101,10 @@ const DashboardCharts: React.FC = () => {
     };
 
     const pieChartData = {
-        labels: Object.keys(data.revenue_by_source),
+        labels: Object.keys(data.customers_by_status),
         datasets: [
             {
-                data: Object.values(data.revenue_by_source),
+                data: Object.values(data.customers_by_status),
                 backgroundColor: [
                     theme.palette.primary.main,
                     theme.palette.success.main,
@@ -142,7 +143,7 @@ const DashboardCharts: React.FC = () => {
 
                 <Grid size={{xs: 12, md: 6}}>
                     <Card>
-                        <CardHeader title="Revenue (Paid)"/>
+                        <CardHeader title="Customers by status"/>
                         <Divider/>
                         <CardContent>
                             <Box
@@ -152,7 +153,7 @@ const DashboardCharts: React.FC = () => {
                                     alignItems: "center"
                                 }}>
                                 <Pie
-                                    id="revenue-pie-chart"
+                                    id="customers-pie-chart"
                                     data={pieChartData}
                                     options={{responsive: true, maintainAspectRatio: false}}
                                 />

@@ -7,21 +7,13 @@ use Illuminate\Database\Eloquent\Builder;
 
 class CustomerListService extends CustomerService
 {
-    /**
-     * @param  string[]  $tagIds
-     */
-    public static function listCustomers(int $companyId, bool $showInactive = false, ?string $search = null, $tagIds = []): Builder
+    public static function listCustomers(int $companyId, bool $showInactive = false, ?string $search = null): Builder
     {
         $customersQuery = Customer::query()
-            ->with(['tags'])
             ->where('company_id', $companyId);
 
         if (! $showInactive) {
             $customersQuery->where('status', '!=', 'Inactive');
-        }
-
-        if (count($tagIds) > 0) {
-            $customersQuery->whereHas('tags', fn ($q) => $q->whereIn('tags.uuid', $tagIds));
         }
 
         if ($search) {
@@ -36,16 +28,5 @@ class CustomerListService extends CustomerService
         $customersQuery->orderBy('first_name')->orderBy('last_name')->orderBy('email');
 
         return $customersQuery;
-    }
-
-    public static function countCustomersByTags(int $companyId, array $tags): int
-    {
-        return Customer::query()
-            ->where('company_id', $companyId)
-            ->emailable()
-            ->whereHas('tags', function ($query) use ($tags) {
-                $query->whereIn('tags.uuid', $tags);
-            })
-            ->count();
     }
 }

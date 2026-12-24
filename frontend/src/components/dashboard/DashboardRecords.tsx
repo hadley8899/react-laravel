@@ -31,12 +31,9 @@ const DashboardRecords: React.FC = () => {
 
     const statusColor = (s: string) => {
         const color = ({
-            paid: theme.palette.success,
+            active: theme.palette.success,
             completed: theme.palette.success,
-            scheduled: theme.palette.info,
             pending: theme.palette.warning,
-            cancelled: theme.palette.error,
-            overdue: theme.palette.error,
         } as const)[s] ?? theme.palette.grey;
 
         // Return an object with guaranteed light and dark properties
@@ -79,7 +76,7 @@ const DashboardRecords: React.FC = () => {
                     <Table>
                         <TableHead>
                             <TableRow>
-                                {['User', 'Type', 'Description', 'Amount', 'Status', 'When', ''].map((h) => (
+                                {['User', 'Type', 'Description', 'Status', 'When', ''].map((h) => (
                                     <TableCell key={h}>{h}</TableCell>
                                 ))}
                             </TableRow>
@@ -102,7 +99,6 @@ const DashboardRecords: React.FC = () => {
                                     </TableCell>
                                     <TableCell>{a.type}</TableCell>
                                     <TableCell>{a.description}</TableCell>
-                                    <TableCell>{a.amount !== null ? `£${a.amount}` : '—'}</TableCell>
                                     <TableCell>
                                         <Chip
                                             size="small"

@@ -45,16 +45,6 @@ class Company extends Model
         'default_units',
         'billing_address',
         'notes',
-        'default_appointment_duration',
-        'enable_online_booking',
-        'send_appointment_reminders',
-        'appointment_reminder_timing',
-        'appointment_buffer_time',
-        'min_booking_notice_hours',
-        'invoice_prefix',
-        'next_invoice_number',
-        'default_payment_terms',
-        'invoice_footer_notes',
         'setup_complete',
     ];
 
@@ -62,11 +52,6 @@ class Company extends Model
         'setup_complete' => 'boolean',
         'trial_ends_at' => 'datetime',
         'active_until' => 'datetime',
-        'enable_online_booking' => 'boolean',
-        'send_appointment_reminders' => 'boolean',
-        'default_appointment_duration' => 'integer',
-        'appointment_buffer_time' => 'integer',
-        'min_booking_notice_hours' => 'integer',
     ];
 
     /**
@@ -153,91 +138,5 @@ class Company extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
-    }
-
-    public function variables(): HasMany
-    {
-        return $this->hasMany(CompanyVariable::class);
-    }
-
-    public function sendingDomains(): HasMany
-    {
-        return $this->hasMany(SendingDomain::class);
-    }
-
-    public function fromAddresses(): HasMany
-    {
-        return $this->hasMany(FromAddress::class);
-    }
-
-    public function campaigns(): HasMany
-    {
-        return $this->hasMany(Campaign::class);
-    }
-
-    public function contactCustomVariables(): HasMany
-    {
-        return $this->hasMany(ContactCustomVariable::class);
-    }
-
-    /**
-     * Returns the list of special company variable definitions.
-     * Each entry is an array with 'key', 'friendly_name', 'type', and optionally 'value'.
-     */
-    public static function specialVariableDefinitions(): array
-    {
-        return [
-            [
-                'key' => 'COMPANY_NAME',
-                'friendly_name' => 'Company Name',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_ADDRESS',
-                'friendly_name' => 'Company Address',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_PHONE',
-                'friendly_name' => 'Company Phone',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_EMAIL',
-                'friendly_name' => 'Company Email',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_WEBSITE',
-                'friendly_name' => 'Company Website',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_COUNTRY',
-                'friendly_name' => 'Company Country',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'COMPANY_REGISTRATION_NUMBER',
-                'friendly_name' => 'Company Registration Number',
-                'type' => 'text',
-            ],
-        ];
-    }
-
-    /**
-     * Returns the special variable values for this company as an array keyed by variable key.
-     */
-    public function specialVariableValues(): array
-    {
-        return [
-            'COMPANY_NAME' => $this->name,
-            'COMPANY_ADDRESS' => $this->address,
-            'COMPANY_PHONE' => $this->phone,
-            'COMPANY_EMAIL' => $this->email,
-            'COMPANY_WEBSITE' => $this->website,
-            'COMPANY_COUNTRY' => $this->country,
-            'COMPANY_REGISTRATION_NUMBER' => $this->registration_number,
-        ];
     }
 }

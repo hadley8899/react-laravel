@@ -50,31 +50,12 @@ class CompleteCompanySetupRequest extends FormRequest
             'locale' => ['nullable', 'string', 'max:8'],
             'default_units' => ['nullable', 'string', 'max:64'],
             'notes' => ['nullable', 'string'],
-
-            // Appointment Settings
-            'default_appointment_duration' => ['required', 'integer', Rule::in([30, 45, 60, 90, 120])],
-            'enable_online_booking' => ['required', 'boolean'],
-            'send_appointment_reminders' => ['required', 'boolean'],
-            'appointment_reminder_timing' => [
-                Rule::requiredIf($this->input('send_appointment_reminders') == true),
-                'nullable',
-                'string',
-                Rule::in(['1h', '3h', '12h', '24h', '48h']),
-            ],
-            'appointment_buffer_time' => ['required', 'integer', 'min:0', 'max:120'],
-            'min_booking_notice_hours' => ['required', 'integer', 'min:0', 'max:168'],
-
-            // Billing
-            'invoice_prefix' => ['sometimes', 'string', 'max:32'],
-            'default_payment_terms' => ['sometimes', 'in:DueOnReceipt,Net7,Net15,Net30'],
-            'invoice_footer_notes' => ['sometimes', 'nullable', 'string'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'appointment_reminder_timing.required_if' => 'Reminder timing is required when appointment reminders are enabled.',
             'slug.regex' => 'The slug may only contain letters, numbers, and dashes.',
         ];
     }

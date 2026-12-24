@@ -155,17 +155,14 @@ class UserControllerTest extends TestCase
     public function test_user_can_update_preferences(): void
     {
         $user = $this->makeActiveUser([
-            'notify_job_complete' => false,
             'preferred_theme' => 'light',
         ]);
         $this->actingAs($user, 'sanctum');
 
         $resp = $this->putJson('/users/'.$user->uuid.'/preferences', [
-            'notify_job_complete' => true,
             'preferred_theme' => 'dark',
         ]);
         $resp->assertOk()
-            ->assertJsonPath('data.notify_job_complete', true)
             ->assertJsonPath('data.preferred_theme', 'dark');
     }
 

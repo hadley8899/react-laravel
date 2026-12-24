@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('One customer with their contact details and tags.')]
+#[Description('One customer with their contact details.')]
 #[IsReadOnly(true)]
 #[IsOpenWorld(false)]
 class GetCustomer extends AppTool
@@ -19,12 +19,11 @@ class GetCustomer extends AppTool
     {
         $user = $this->user($request, 'view_customers');
         $data = $request->validate(['customer' => ['required', 'uuid']]);
-        $customer = Customer::query()->where('company_id', $user->company_id)->where('uuid', $data['customer'])->with('tags:id,name')->first()
+        $customer = Customer::query()->where('company_id', $user->company_id)->where('uuid', $data['customer'])->first()
             ?? $this->fail('customer', 'That customer was not found.');
 
         return Response::json([
             ...$customer->only(['uuid', 'first_name', 'last_name', 'email', 'phone', 'address', 'status']),
-            'tags' => $customer->tags->pluck('name'),
             'created_at' => $customer->created_at?->toIso8601String(),
             'updated_at' => $customer->updated_at?->toIso8601String(),
         ]);

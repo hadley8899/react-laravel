@@ -23,8 +23,6 @@ class UpdateUserPreferencesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'notify_new_booking' => ['sometimes', 'boolean'],
-            'notify_job_complete' => ['sometimes', 'boolean'],
             'preferred_theme' => ['sometimes', 'in:light,dark,system'],
         ];
     }

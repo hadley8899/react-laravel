@@ -49,8 +49,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'avatar_path',
-        'notify_new_booking',
-        'notify_job_complete',
         'preferred_theme',
         'company_id',
         'status',
@@ -91,8 +89,6 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_used_step' => 'integer',
             'two_factor_recovery_codes' => 'array',
-            'notify_new_booking' => 'boolean',
-            'notify_job_complete' => 'boolean',
         ];
     }
 

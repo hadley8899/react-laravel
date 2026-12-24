@@ -9,9 +9,6 @@ import {deleteCustomer, getCustomers} from "../services/CustomerService";
 import CustomerTable from "../components/customer/CustomerTable";
 import CustomerFormDialog from '../components/customer/CustomerFormDialog';
 import CustomerPageFilterBar from "../components/customer/CustomerPageFilterBar.tsx";
-import {Tag} from "../interfaces/Tag.ts";
-import ImportCustomersDialog from '../components/customer/ImportCustomersDialog';
-import {useNavigate} from 'react-router-dom';
 
 function useDebounce(value: string, delay: number) {
     const [debouncedValue, setDebouncedValue] = useState(value);
@@ -23,9 +20,7 @@ function useDebounce(value: string, delay: number) {
 }
 
 const Customers: React.FC = () => {
-    const navigate = useNavigate();
     const [customers, setCustomers] = useState<Customer[]>([]);
-    const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
     const [showInactive, setShowInactive] = useState(false);
     const [totalCustomers, setTotal] = useState(0);
     const [page, setPage] = useState(0);
@@ -40,7 +35,6 @@ const Customers: React.FC = () => {
     const [editCustomer, setEdit] = useState<Customer | null>(null);
     const [delOpen, setDelOpen] = useState(false);
     const [delCust, setDelCust] = useState<Customer | null>(null);
-    const [importOpen, setImportOpen] = useState(false);
 
     /* ───────── fetch ───────── */
     const fetchCustomers = useCallback(async (shLoading = true) => {
@@ -49,7 +43,7 @@ const Customers: React.FC = () => {
         try {
             const res = await getCustomers(
                 page + 1, rowsPerPage, debouncedSearch,
-                showInactive, selectedTags.map(t => t.uuid),
+                showInactive,
             );
             setCustomers(res.data);
             setTotal(res.meta.total);
@@ -58,7 +52,7 @@ const Customers: React.FC = () => {
         } finally {
             if (shLoading) setLoading(false);
         }
-    }, [page, rowsPerPage, debouncedSearch, showInactive, selectedTags]);
+    }, [page, rowsPerPage, debouncedSearch, showInactive]);
 
     useEffect(() => {
         fetchCustomers();
@@ -78,10 +72,6 @@ const Customers: React.FC = () => {
     };
     const inactiveChange = (c: boolean) => {
         setShowInactive(c);
-        setPage(0);
-    };
-    const tagFilterChange = (t: Tag[]) => {
-        setSelectedTags(t);
         setPage(0);
     };
 
@@ -120,13 +110,6 @@ const Customers: React.FC = () => {
     };
     const saveOk = () => fetchCustomers(false);
 
-    /* ───────── import modal ───────── */
-    const openImport = () => setImportOpen(true);
-    const closeImport = () => setImportOpen(false);
-
-    /* ───────── import-jobs nav ───────── */   // ★ NEW
-    const openImportJobs = () => navigate('/imports');
-
     return (
         <MainLayout title="Customers">
             <Container maxWidth="lg" sx={{py: 4}}>
@@ -138,10 +121,6 @@ const Customers: React.FC = () => {
                         handleShowInactiveChange={inactiveChange}
                         handleSearchChange={searchChange}
                         handleOpenAddModal={openAdd}
-                        handleOpenImportModal={openImport}
-                        handleOpenImportJobs={openImportJobs}     /* ★ NEW */
-                        selectedTags={selectedTags}
-                        onTagFilterChange={tagFilterChange}
                     />
 
                     {loading && (
@@ -175,8 +154,6 @@ const Customers: React.FC = () => {
                 open={formOpen} onClose={closeForm}
                 onSaveSuccess={saveOk} customerToEdit={editCustomer}
             />
-
-            <ImportCustomersDialog open={importOpen} onClose={closeImport}/>
 
             <Dialog open={delOpen} onClose={closeDel}>
                 <DialogTitle>Confirm Deletion</DialogTitle>

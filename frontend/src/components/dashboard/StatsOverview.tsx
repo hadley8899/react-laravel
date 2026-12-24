@@ -11,8 +11,8 @@ import {
 } from '@mui/material';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import PersonIcon from '@mui/icons-material/Person';
-import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import TaskAltIcon from '@mui/icons-material/TaskAlt';
+import GroupsIcon from '@mui/icons-material/Groups';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
 import {
     getDashboardOverview,
@@ -118,17 +118,17 @@ const StatsOverview: React.FC = () => {
             color: theme.palette.success.main,
         },
         {
-            title: 'REVENUE',
-            value: `£${data.revenue.toLocaleString()}`,
-            subtitle: `${(data.deltas.revenue * 100).toFixed(0)}% since last month`,
-            icon: <AttachMoneyIcon/>,
+            title: 'CUSTOMERS',
+            value: data.customers.toLocaleString(),
+            subtitle: `${(data.deltas.customers * 100).toFixed(0)}% since last month`,
+            icon: <GroupsIcon/>,
             color: theme.palette.warning.main,
         },
         {
-            title: 'COMPLETED TASKS',
-            value: data.completed_tasks.toLocaleString(),
-            subtitle: `${(data.deltas.completed_tasks * 100).toFixed(0)}% since last month`,
-            icon: <TaskAltIcon/>,
+            title: 'NEW CUSTOMERS',
+            value: data.new_customers.toLocaleString(),
+            subtitle: `${(data.deltas.new_customers * 100).toFixed(0)}% since last month`,
+            icon: <PersonAddIcon/>,
             color: theme.palette.info.main,
         },
     ];

@@ -11,7 +11,6 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 
 import { Customer } from '../../interfaces/Customer';
-import TagChip from '../TagChip';
 
 interface CustomerDetailsCardProps {
     customer: Customer;
@@ -50,26 +49,6 @@ const CustomerDetailsCard: React.FC<CustomerDetailsCardProps> = ({
                     }}
                 >
                     {getStatusChip(customer.status)}
-                    {customer.tags && customer.tags.length > 0 && (
-                        <>
-                            <Typography variant="h5" sx={{ mt: 2 }}>
-                                Tags
-                            </Typography>
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: 0.75,
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                {customer.tags.map((tag) => (
-                                    <TagChip key={tag.uuid} tag={tag} />
-                                ))}
-                            </Box>
-                        </>
-                    )}
                 </Box>
             </Grid>
 

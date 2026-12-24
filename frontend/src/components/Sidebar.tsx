@@ -3,9 +3,9 @@ import {
     ListSubheader, Typography,
 } from '@mui/material';
 import {
-    CalendarMonth, Dashboard as DashboardIcon, DirectionsCar, ReceiptLong, Settings,
-    Shield, PhotoLibrary as PhotoLibraryIcon, Campaign as CampaignIcon,
-    DynamicForm as DynamicFormIcon, EmailOutlined, Person,
+    Dashboard as DashboardIcon, Settings,
+    Shield,
+    Person,
 } from '@mui/icons-material';
 import React, {useEffect, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
@@ -14,7 +14,6 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import {getAuthUserLocal, hasPermission} from '../services/AuthService.ts';
 import SwitchCompanyModal from './settings/SwitchCompany';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
-import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 
 interface SidebarProps {
     mobileOpen: boolean;
@@ -60,37 +59,7 @@ const Sidebar: React.FC<SidebarProps> = ({mobileOpen, handleDrawerToggle}) => {
             title: 'Contacts',
             items: [
                 {title: 'Customers', path: '/customers', icon: <PersonIcon/>, permissions: ['view_customers']},
-                {title: 'Contact Fields', path: '/contact-fields', icon: <DynamicFormIcon/>, permissions: ['view_customers']},
-                {title: 'Tags', path: '/tags', icon: <LocalOfferIcon/>, permissions: ['view_customers']},
             ],
-        },
-        {
-            title: 'Fleet',
-            items: [{title: 'Vehicles', path: '/vehicles', icon: <DirectionsCar/>, permissions: ['view_vehicles']}],
-        },
-        {
-            title: 'Billing',
-            items: [{title: 'Invoices', path: '/invoices', icon: <ReceiptLong/>, permissions: ['view_invoices']}],
-        },
-        {
-            title: 'Schedule',
-            items: [{
-                title: 'Appointments',
-                path: '/appointments',
-                icon: <CalendarMonth/>,
-                permissions: ['view_appointments']
-            }],
-        },
-        {
-            title: 'Marketing',
-            items: [
-                {title: 'Campaigns', path: '/campaigns', icon: <CampaignIcon/>, permissions: ['view_campaigns']},
-                {title: 'Email Templates', path: '/email-templates', icon: <EmailOutlined/>, permissions: ['view_email_templates']},
-            ],
-        },
-        {
-            title: 'Media',
-            items: [{title: 'Media Library', path: '/media', icon: <PhotoLibraryIcon/>, permissions: ['view_media']}],
         },
     ];
 

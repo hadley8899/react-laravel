@@ -24,11 +24,6 @@ RUN apt-get update \
 
 RUN printf "upload_max_filesize = 100M\npost_max_size = 100M\nmemory_limit = 512M\n" > /usr/local/etc/php/conf.d/uploads.ini
 
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
- && apt-get install -y nodejs \
- && npm install -g mjml \
- && npm cache clean --force
-
 COPY docker/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 

@@ -6,11 +6,7 @@ import {
 import PeopleIcon from '@mui/icons-material/People';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
-import HistoryIcon from '@mui/icons-material/History';
 
-import { Tag } from '../../interfaces/Tag';
-import TagFilterSelect from '../filters/TagFilterSelect';
 
 interface Props {
     showInactive: boolean;
@@ -18,17 +14,12 @@ interface Props {
     handleShowInactiveChange: (checked: boolean) => void;
     handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     handleOpenAddModal: () => void;
-    handleOpenImportModal: () => void;
-    handleOpenImportJobs: () => void;
-    selectedTags: Tag[];
-    onTagFilterChange: (tags: Tag[]) => void;
 }
 
 const CustomerPageFilterBar: React.FC<Props> = ({
                                                     showInactive, searchTermInput,
                                                     handleShowInactiveChange, handleSearchChange,
-                                                    handleOpenAddModal, handleOpenImportModal, handleOpenImportJobs,
-                                                    selectedTags, onTagFilterChange,
+                                                    handleOpenAddModal,
                                                 }) => (
     <Box
         sx={{
@@ -90,16 +81,6 @@ const CustomerPageFilterBar: React.FC<Props> = ({
                     }}
                 />
 
-                <TagFilterSelect
-                    value={selectedTags}
-                    onChange={onTagFilterChange}
-                    sx={{
-                        minWidth: {xs: 0, sm: 180},
-                        width: {xs: '100%', sm: 'auto'},
-                        flex: {xs: 'unset', sm: 1, md: 'unset'},
-                    }}
-                />
-
                 <TextField
                     size="small"
                     placeholder="Search name or email…"
@@ -133,36 +114,6 @@ const CustomerPageFilterBar: React.FC<Props> = ({
                     justifyContent: {xs: 'stretch', sm: 'flex-end'},
                 }}
             >
-                <Button
-                    variant="outlined"
-                    startIcon={<UploadFileIcon/>}
-                    onClick={handleOpenImportModal}
-                    sx={{
-                        whiteSpace: 'nowrap',
-                        borderRadius: 2,
-                        width: {xs: '100%', sm: 'auto'},
-                        minWidth: {xs: 'unset', sm: 120},
-                        flex: '1 1 auto',
-                    }}
-                >
-                    Import
-                </Button>
-
-                <Button
-                    variant="outlined"
-                    startIcon={<HistoryIcon/>}
-                    onClick={handleOpenImportJobs}
-                    sx={{
-                        whiteSpace: 'nowrap',
-                        borderRadius: 2,
-                        width: {xs: '100%', sm: 'auto'},
-                        minWidth: {xs: 'unset', sm: 140},
-                        flex: '1 1 auto',
-                    }}
-                >
-                    Import History
-                </Button>
-
                 <Button
                     variant="contained"
                     startIcon={<AddIcon/>}

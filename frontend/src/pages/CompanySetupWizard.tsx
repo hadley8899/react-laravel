@@ -15,10 +15,8 @@ import {completeCompanySetup} from '../services/CompanyService';
 import {useNotifier} from '../context/NotificationContext.tsx';
 import {useNavigate} from 'react-router-dom';
 import {useAuth} from '../context/AuthContext.tsx';
-import AppointmentSettingsWizard from "../components/setup/AppointmentSettingsWizard.tsx";
-import InvoiceAndPaymentSettingsWizard from "../components/setup/InvoiceAndPaymentSettingsWizard.tsx";
 
-const steps = ['Company', 'Appointments', 'Billing'];
+const steps = ['Company'];
 
 const CompanySetupWizard: React.FC = () => {
     const {user, setUser} = useAuth();
@@ -79,8 +77,6 @@ const CompanySetupWizard: React.FC = () => {
             </Stepper>
 
             {active === 0 && <CompanyInfoWizard company={company} setCompany={setCompany}/>}
-            {active === 1 && <AppointmentSettingsWizard company={company} setCompany={setCompany}/>}
-            {active === 2 && <InvoiceAndPaymentSettingsWizard company={company} setCompany={setCompany}/>}
 
             <Box sx={{mt: 3, textAlign: 'right'}}>
                 {active > 0 && (

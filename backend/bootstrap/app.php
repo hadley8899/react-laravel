@@ -50,6 +50,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('auth:clear-resets')->daily();
         // Longer than a refresh token lasts: purging sooner would hide a live assistant from revocation.
         $schedule->command('passport:purge --hours=768')->daily();
-        $schedule->command('campaign:dispatch-due --chunk=200')->everyThirtySeconds();
     })
     ->create();

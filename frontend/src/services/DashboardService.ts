@@ -3,13 +3,13 @@ import { api } from './api';
 export interface DashboardOverview {
     total_users: number;
     active_users: number;
-    revenue: number;
-    completed_tasks: number;
+    customers: number;
+    new_customers: number;
     deltas: {
         total_users: number;
         active_users: number;
-        revenue: number;
-        completed_tasks: number;
+        customers: number;
+        new_customers: number;
     };
 }
 
@@ -17,7 +17,6 @@ export interface Activity {
     id: string;
     type: string;
     description: string;
-    amount: number | null;
     status: string;
     date_diff: string;        // "3 hours ago"
     user: { name: string; avatar: string | null };
@@ -27,7 +26,7 @@ export interface DashboardChartData {
     labels: string[];
     active_users: number[];
     new_signups: number[];
-    revenue_by_source: Record<string, number>;
+    customers_by_status: Record<string, number>;
 }
 
 export async function getDashboardOverview(): Promise<DashboardOverview> {

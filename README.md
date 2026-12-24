@@ -2,8 +2,8 @@
 
 The shell our apps start from: a Laravel API with a React front end, and the accounts, security and API work already done.
 
-**Starting a new project? Follow [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md).** It says what to keep, what to clear out
-and how to check nothing broke.
+**Starting a new project? Follow [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md).** It covers renaming, checking,
+building your first feature and going live.
 
 ## What is in it
 
@@ -11,10 +11,9 @@ and how to check nothing broke.
 - **Security:** optional two-factor with recovery codes, sign-out everywhere on a password change, and roles and permissions
 - **Public API:** keys with limited abilities, on its own address, with documentation that tests keep correct
 - **AI assistants:** Claude and ChatGPT can connect, read-only, as the person who approved them
-- **Screens:** dashboard, customers, users, settings, profile, API keys, first-time set-up, light and dark themes
+- **Screens:** dashboard, users, settings, profile, API keys, first-time set-up, light and dark themes
 
-It also still holds features from earlier projects: vehicles, appointments, invoices, email campaigns, media, tags and
-imports. The guide shows how to clear them out.
+Customers is a worked example of a full feature, there to be copied.
 
 Built with Laravel 13, PHP 8.4, MySQL 8.4, React 19, TypeScript, Material UI 9 and Vite 8.
 
