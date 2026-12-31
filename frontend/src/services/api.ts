@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // This could come from a Vite environment variable, for example:
-export const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+export const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088';
 
 export const api = axios.create({
     baseURL,

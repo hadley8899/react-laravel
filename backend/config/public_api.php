@@ -4,7 +4,7 @@
  * The API that customers' own developers use, with its documentation. It has its own address so it can be
  * limited, moved or switched off without touching the app.
  */
-$url = rtrim((string) env('PUBLIC_API_URL', 'http://developers.localhost:8080'), '/');
+$url = rtrim((string) env('PUBLIC_API_URL', 'http://developers.localhost:8088'), '/');
 
 return [
     'url' => $url,

@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/')],
+    'allowed_origins' => [rtrim((string) env('FRONTEND_URL', 'http://localhost:5188'), '/')],
 
     'allowed_origins_patterns' => [],
 

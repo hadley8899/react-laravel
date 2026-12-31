@@ -40,10 +40,10 @@ cd frontend && npm install && npm run dev
 
 | | Address |
 |---|---|
-| App | http://localhost:5173 |
-| API | http://localhost:8080 |
-| Public API and its documentation | http://developers.localhost:8080 |
-| Emails it sends | http://localhost:8025 |
+| App | http://localhost:5188 |
+| API | http://localhost:8088 |
+| Public API and its documentation | http://developers.localhost:8088 |
+| Emails it sends | http://localhost:8034 |
 
 Sign in with the password `password` as any of these:
 
@@ -77,7 +77,7 @@ docker compose restart worker scheduler
 ## Connect an AI assistant
 
 ```bash
-claude mcp add --transport http starter http://localhost:8080/mcp
+claude mcp add --transport http starter http://localhost:8088/mcp
 ```
 
 Run `/mcp` in Claude Code, sign in and choose Allow. Connected assistants are listed under Profile, where they can be

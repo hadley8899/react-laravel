@@ -27,15 +27,17 @@ Set the name and addresses:
 | `backend/composer.json`, `frontend/package.json` | Package names |
 | `README.md`, `AGENTS.md` | Describe the new project, and delete this guide |
 
-Running another project at the same time? Put different ports in a `.env` file next to `docker-compose.yml`, and use the
-same ports in `backend/.env.example` and `frontend/.env.development`:
+Give the project ports of its own, so it can run beside the others. Take the next free set from [PORTS.md](PORTS.md), add it
+to the list in the starter, and change it in all of these:
 
-```
-COMPOSE_PROJECT_NAME=my-app
-WEB_PORT=8081
-DB_HOST_PORT=3308
-MAIL_UI_PORT=8026
-```
+| Where | What |
+|---|---|
+| `docker-compose.yml` | The defaults of `WEB_PORT`, `DB_HOST_PORT` and `MAIL_UI_PORT`, and a `name:` for the project at the top |
+| `backend/.env.example` | `APP_URL`, `FRONTEND_URL`, `PUBLIC_API_URL` |
+| `backend/config/app.php`, `cors.php`, `public_api.php` | The same addresses, used when nothing is set |
+| `frontend/.env.development`, `frontend/src/services/api.ts` | The API's address |
+| `frontend/vite.config.ts` | The app's port |
+| `README.md` | The table of addresses |
 
 Commit now, so later changes are easy to check or undo.
 
