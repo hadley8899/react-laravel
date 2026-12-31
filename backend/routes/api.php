@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyUserManagementController;
 use App\Http\Controllers\ConnectedAssistantController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TokenController;
 use App\Http\Controllers\TwoFactorController;
@@ -24,6 +25,7 @@ Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])-
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:20,60,feedback');
     Route::get('/user', [UserController::class, 'user']);
 
     Route::prefix('/user/two-factor')->controller(TwoFactorController::class)->group(function () {

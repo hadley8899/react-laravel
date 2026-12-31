@@ -19,6 +19,8 @@ features are copied from it.
 - **Public API:** keys never work on the app's API, and sign-ins never work on the public API. A key needs the ability, and
   its owner needs the matching permission (`config/public_api.php`). Another company's record looks the same as a missing
   one. Describe every change in `ApiReference`; tests compare it with the routes, rules and error codes.
+- **Feedback:** "Send feedback" in the menu stores a row and emails `SUPPORT_EMAIL` after the reply, if that is set. Read it with
+  `php artisan feedback:list`. Each person can send 20 an hour, and the page is saved without anything after `?`.
 - **AI connector (`/mcp`):** Passport is only for this. Its tokens resolve to `McpUser` and must not work anywhere else, so
   do not add Passport's trait to `User`. Tools are read-only and extend `AppTool`.
 

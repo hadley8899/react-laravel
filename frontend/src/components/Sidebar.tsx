@@ -12,6 +12,7 @@ import {useLocation, useNavigate} from 'react-router-dom';
 import PersonIcon from '@mui/icons-material/Person';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import {getAuthUserLocal, hasPermission} from '../services/AuthService.ts';
+import {FeedbackButton} from './FeedbackButton';
 import SwitchCompanyModal from './settings/SwitchCompany';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 
@@ -117,6 +118,8 @@ const Sidebar: React.FC<SidebarProps> = ({mobileOpen, handleDrawerToggle}) => {
                         <ListItemText primary={i.title}/>
                     </ListItemButton>
                 ))}
+
+                <FeedbackButton/>
 
                 {hasPermission('switch_companies') && (
                     <ListItemButton onClick={() => setSwitchCompanyOpen(true)}>
