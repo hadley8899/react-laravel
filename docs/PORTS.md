@@ -10,6 +10,7 @@ not use them. When you start a project, take the next free set and add it here.
 | Engine Bench | 5175 | 8002 | | 8027 | browser tests 5190 and 8003, preview 5191 |
 | GarageArc (`garage-manager`) | 5176 | 8001 | 3309 | 8028 | website 8081, mail 1028 |
 | Code Tycoon (`programming-game`) | 5177 | 8005 | 3310 | 8029 | mail 1029 |
+| FleetGame | 5178 | 8006 | 3313 | 8030 | mail 1030 |
 | Image Trainer | 5179 | 8007 | 3308 | 8031 | mail 1031 |
 | Camera Detection | 5180 | 8010 | 3311 | 8032 | mail 1032 |
 | Fleet Manager | 5181 | 18100 | 13308 | 18025 | mail 11025 |
@@ -19,6 +20,9 @@ not use them. When you start a project, take the next free set and add it here.
 | Pegs & Puddles | 5185 | 8092 | 3319 | 8037 | website 5187 |
 | Quarter Mile | 5186 | 8093 | 3320 | 8038 | live races 8094 |
 | **This starter** | 5188 | 8088 | 3315 | 8034 | |
+| video-gps | 5189 | | | | |
+| Powder coat CRM | 4200 | 8009 | 3322 | | |
+| DVSA importer | | | 13306 | | Memcached 11222 |
 | **Next new project** | 5192 | 8095 | 3321 | 8040 | |
 
 The app's port is fixed (`strictPort`), as the API only accepts requests from `FRONTEND_URL`. A dev server that finds its
